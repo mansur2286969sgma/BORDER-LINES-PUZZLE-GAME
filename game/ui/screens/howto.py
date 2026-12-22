@@ -43,11 +43,11 @@ class HowToPlayScreen(BaseScreen):
     def _make_sample_card(self) -> DocumentCard:
         sample_doc = DocumentInstance(
             doc_type="passport",
-            owner_name="Clara Vance",
-            nationality="valdoria",
+            owner_name="Aigerim Nurlanova",
+            nationality="kazakhstan",
             target_country="",
-            issue_day=1,
-            expiry_day=60,
+            issue_day=-400,
+            expiry_day=1500,
             stamped=True,
         )
         sample_portrait = PortraitSpec(
@@ -66,6 +66,7 @@ class HowToPlayScreen(BaseScreen):
             countries=self.app.db.countries,
             portrait=sample_portrait,
             interactive_fields=False,
+            engine=self.app.engine,
         )
 
     def _on_back(self) -> None:
@@ -93,18 +94,19 @@ class HowToPlayScreen(BaseScreen):
         f_body = self.app.fonts.get(14)
         f_mono = self.app.fonts.get(12, bold=True, mono=True)
 
-        title_s = f_hdr.render("HOW TO PLAY — BUREAU OF MOBILITY HANDBOOK", True, COLOR_ACCENT_GOLD)
+        title_s = f_hdr.render("HOW TO PLAY — REAL VISA RULES, SIMPLIFIED", True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (SCREEN_WIDTH // 2 - title_s.get_width() // 2, 30))
 
         # Column 1: Traveler Campaign
-        col1 = Panel(pygame.Rect(36, 95, 385, 585), title="1. TRAVELER CAMPAIGN (PLANNING)")
+        col1 = Panel(pygame.Rect(36, 95, 385, 585), title="1. TRAVELER (PLANNING)")
         col1.draw(surface, self.app.fonts)
 
         t_points = [
             "• GOAL: Collect all required entry documents and depart before the Deadline Day without running out of Budget.",
-            "• PASSPORT BUFFER: Countries require your passport to remain valid for N days BEYOND your arrival day (e.g., Norwen requires 30+ days past arrival). If your passport expires too soon, renew it first!",
-            "• PREREQUISITES: Some countries (like Keshmar & Sunmere) require an Invitation Letter BEFORE you can apply for an Entry Visa.",
-            "• TRANSIT PERMITS: If your route crosses a transit hub like Tavik, you must obtain a Tavik Transit Permit.",
+            "• YOUR PASSPORT DECIDES: Kazakhstan citizens are visa-free in China and Turkey, need a K-ETA for Korea, and a visa for the USA, UK, Japan and Schengen.",
+            "• PASSPORT BUFFER: Countries want the passport valid AFTER arrival (Turkey 150 days, USA 180, Schengen 90). Renew it first!",
+            "• CHAINS: Visa form -> interview / biometrics -> visa. Schengen also needs EUR 30,000 insurance.",
+            "• TRANSIT: The USA has no airside transit. Flying through it needs an ESTA or a visa.",
             "• STAR RATING: Earn up to 3 Stars by finishing quickly with spare money.",
         ]
         y = 148
@@ -123,12 +125,13 @@ class HowToPlayScreen(BaseScreen):
             draw_star(surface, (165 + i * 48, 632), 16, True)
 
         # Column 2: Consul Campaign
-        col2 = Panel(pygame.Rect(446, 95, 385, 585), title="2. CONSUL CAMPAIGN (INSPECTION)")
+        col2 = Panel(pygame.Rect(446, 95, 385, 585), title="2. BORDER OFFICER (INSPECTION)")
         col2.draw(surface, self.app.fonts)
 
         c_points = [
             "• UNLOCK: Complete the first 3 Traveler levels (or run with --unlock-all) to unlock the Consular Desk.",
-            "• RULEBOOK [Tab]: Check today's Current Day, destination rules, passport validity buffer, and Visa-Free diplomatic nations.",
+            "• RULEBOOK [Tab]: Today's date, the passport buffer, and who needs a visa, an ETA (ESTA / UK ETA) or nothing.",
+            "• SCHENGEN: A visa from France, Italy, Spain or Germany is valid in all of them. An ESTA is never a visa!",
             "• FLAG DISCREPANCIES: Click suspicious fields on paper cards (holder name, expiry date, destination country, bank balance, or missing seal) to highlight them.",
             "• THREE VERDICTS:\n  1. APPROVE: All required documents are present and valid.\n  2. DENY: A document is expired, forged, unstamped, wrong country, or low funds.\n  3. REQUEST MISSING DOC: A required document is missing from the desk.",
             "• STRIKES: Wrong verdicts cost a Strike. 3 Strikes fail the shift!",
@@ -152,7 +155,7 @@ class HowToPlayScreen(BaseScreen):
         self.sample_card.draw(surface, self.app.fonts, current_day=10)
 
         anat_text = (
-            "Above is a sample Valdoria Passport:\n"
+            "Above is a sample Kazakhstan passport:\n"
             "• Check Holder Name against the applicant.\n"
             "• Check Expires Day against Today + Buffer.\n"
             "• Verify the circular Bureau Seal in the corner."

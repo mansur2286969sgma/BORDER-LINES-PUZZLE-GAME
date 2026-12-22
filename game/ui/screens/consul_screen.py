@@ -1,6 +1,6 @@
 """Consul Campaign gameplay screen: top-down inspection desk, clickable paper cards, rulebook slide-out, and stamps."""
 
-from typing import List, Optional, Tuple, TYPE_CHECKING
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import pygame
 
@@ -31,14 +31,15 @@ from game.constants import (
     REASON_EXPIRED,
     REASON_INSUFFICIENT_FUNDS,
     REASON_INSUFFICIENT_VALIDITY,
-    REASON_MISSING_PREREQUISITE,
+    REASON_INSUFFICIENT_COVERAGE,
+    REASON_WRONG_AUTH,
     REASON_MISSING_STAMP,
     REASON_WRONG_COUNTRY,
     REASON_WRONG_NAME,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
-from game.core.models import ConsulShiftSpec
+from game.core.models import ENTRY_LABELS, ENTRY_TO_DOC, ConsulShiftSpec
 from game.ui.drawing import draw_flag, draw_portrait
 from game.ui.effects import ParticleSystem, ease_out_cubic
 from game.ui.screens import BaseScreen
@@ -159,7 +160,7 @@ class ConsulScreen(BaseScreen):
                 bg_color=COLOR_ACCENT_ORANGE,
                 text_color=(25, 30, 40),
                 subtitle="Return for Incomplete Packet",
-                tooltip="Use when a required document (e.g., Visa, Insurance, Transit Permit) is completely missing from the desk.",
+                tooltip="Use when a required document (e.g. Visa, ETA, Insurance) is completely missing from the desk.",
             ),
         ]
 
@@ -172,13 +173,14 @@ class ConsulScreen(BaseScreen):
             REASON_WRONG_COUNTRY,
             REASON_MISSING_STAMP,
             REASON_INSUFFICIENT_FUNDS,
-            REASON_MISSING_PREREQUISITE,
+            REASON_INSUFFICIENT_COVERAGE,
+            REASON_WRONG_AUTH,
         ]
         cx = SCREEN_WIDTH // 2
-        start_y = 200
-        btn_w = 420
-        btn_h = 40
-        gap = 45
+        start_y = 188
+        btn_w = 440
+        btn_h = 36
+        gap = 41
         for idx, r_code in enumerate(reasons):
             label = DENIAL_REASON_LABELS.get(r_code, r_code)
             code_copy = r_code
@@ -229,6 +231,7 @@ class ConsulScreen(BaseScreen):
                     countries=self.app.db.countries,
                     portrait=app_case.portrait if doc.doc_type == "passport" else None,
                     interactive_fields=True,
+                    engine=self.app.engine,
                 )
             )
 
@@ -423,7 +426,10 @@ class ConsulScreen(BaseScreen):
         f_small = self.app.fonts.get(13)
         f_bold = self.app.fonts.get(14, bold=True)
 
-        title_s = f_hdr.render(f"{sh.title} ({dest_spec.name} Desk)", True, COLOR_ACCENT_GOLD)
+        title_s = f_hdr.render(sh.title, True, COLOR_ACCENT_GOLD)
+        while title_s.get_width() > 316 and f_hdr.get_height() > 12:
+            f_hdr = self.app.fonts.get(max(12, f_hdr.get_height() - 4), bold=True)
+            title_s = f_hdr.render(sh.title, True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (20, 17))
 
         # Day & Queue counter
@@ -572,7 +578,7 @@ class ConsulScreen(BaseScreen):
         rb_x = SCREEN_WIDTH - int((rb_w + 14) * eased)
         if rb_x < SCREEN_WIDTH:
             rb_rect = pygame.Rect(rb_x, 76, rb_w, 456)
-            rb_panel = Panel(rb_rect, title=f"CONSULAR RULEBOOK — {dest_spec.name.upper()}")
+            rb_panel = Panel(rb_rect, title=f"RULEBOOK — {dest_spec.name.upper()}")
             rb_panel.draw(surface, self.app.fonts)
 
             y_cursor = rb_rect.y + 46
@@ -596,21 +602,39 @@ class ConsulScreen(BaseScreen):
                 1,
             )
             y_cursor += 12
-            rel_hdr = f_bold.render(f"{dest_spec.name} Diplomatic Visa Table:", True, COLOR_ACCENT_GOLD)
+            rel_hdr = f_bold.render(f"Who needs what for {dest_spec.name}:", True, COLOR_ACCENT_GOLD)
             surface.blit(rel_hdr, (rb_rect.x + 14, y_cursor))
-            y_cursor += 24
+            y_cursor += 22
 
+            groups: Dict[str, List[str]] = {}
             for cid, cspec in self.app.db.countries.items():
                 if cid == dest_spec.id:
                     continue
-                vf = dest_spec.is_visa_free_for(cid)
-                status_str = "VISA-FREE" if vf else "VISA REQUIRED"
-                s_col = COLOR_SUCCESS if vf else COLOR_ACCENT_ORANGE
-                c_line = f_small.render(f"• {cspec.name}:", True, COLOR_TEXT_MAIN)
-                st_line = f_bold.render(status_str, True, s_col)
-                surface.blit(c_line, (rb_rect.x + 18, y_cursor))
-                surface.blit(st_line, (rb_rect.x + 145, y_cursor))
-                y_cursor += 20
+                entry = self.app.engine.entry_type(cid, dest_spec.id)
+                groups.setdefault(entry, []).append(cspec.short_code)
+            group_colors = {
+                "visa_free": COLOR_SUCCESS,
+                "eta": COLOR_ACCENT_TEAL,
+                "e_visa": COLOR_ACCENT_PURPLE,
+                "visa_required": COLOR_ACCENT_ORANGE,
+            }
+            for entry in ("visa_required", "eta", "e_visa", "visa_free"):
+                if entry not in groups:
+                    continue
+                label = ENTRY_LABELS.get(entry, entry)
+                if entry in ENTRY_TO_DOC:
+                    label = self.app.engine.doc_name(ENTRY_TO_DOC[entry], dest_spec.id).upper()
+                g_s = f_bold.render(f"{label}:", True, group_colors[entry])
+                surface.blit(g_s, (rb_rect.x + 18, y_cursor))
+                y_cursor += 18
+                y_cursor = draw_text_wrapped(
+                    surface,
+                    ", ".join(groups[entry]),
+                    f_small,
+                    COLOR_TEXT_MAIN,
+                    pygame.Rect(rb_rect.x + 26, y_cursor, rb_rect.width - 40, 40),
+                    line_spacing=2,
+                ) + 6
 
         self.particles.draw(surface, self.app.fonts.get(18, bold=True))
 

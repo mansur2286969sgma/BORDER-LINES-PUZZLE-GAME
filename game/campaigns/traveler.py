@@ -1,7 +1,7 @@
 """Traveler Campaign logic: state management, agency actions, star scoring, and BFS level solver."""
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from game.core.models import (
@@ -13,16 +13,44 @@ from game.core.models import (
 )
 from game.core.rules import RuleEngine, ValidationResult
 
-# Mapping from level action IDs to document IDs
-ACTION_TO_DOC_TYPE: Dict[str, str] = {
-    "renew_passport": "passport",
-    "apply_visa": "visa",
-    "request_invitation": "invitation_letter",
-    "get_bank_statement": "bank_statement",
-    "get_vaccination": "vaccination_certificate",
-    "buy_insurance": "travel_insurance",
-    "get_transit_permit": "transit_permit",
+# Agency actions: action id -> document issued (+ optional fixed cost and extra fields)
+ACTION_DEFS: Dict[str, Dict[str, object]] = {
+    "renew_passport": {"doc": "passport", "label": "Renew Passport"},
+    "apply_visa": {"doc": "visa"},
+    "apply_eta": {"doc": "eta"},
+    "apply_evisa": {"doc": "e_visa"},
+    "fill_visa_form": {"doc": "visa_form"},
+    "book_interview": {"doc": "interview"},
+    "get_bank_statement": {"doc": "bank_statement", "label": "Get Bank Statement"},
+    "get_employment_letter": {"doc": "employment_letter", "label": "Get Job Certificate"},
+    "buy_insurance_basic": {
+        "doc": "travel_insurance",
+        "label": "Insurance: Basic EUR 10k",
+        "cost": 8,
+        "extra": {"coverage": 10000},
+        "description": "Cheap travel insurance with EUR 10,000 medical coverage.",
+    },
+    "buy_insurance_full": {
+        "doc": "travel_insurance",
+        "label": "Insurance: Full EUR 30k",
+        "cost": 20,
+        "extra": {"coverage": 30000},
+        "description": "Travel insurance with EUR 30,000 medical coverage (the Schengen minimum).",
+    },
+    "book_hotel": {"doc": "hotel_booking"},
+    "book_flight": {"doc": "flight_booking"},
 }
+
+# Backwards-compatible simple mapping (action id -> document id)
+ACTION_TO_DOC_TYPE: Dict[str, str] = {k: str(v["doc"]) for k, v in ACTION_DEFS.items()}
+
+
+def split_action(action_id: str) -> Tuple[str, str]:
+    """Split 'apply_eta:usa' into ('apply_eta', 'usa'); target is '' when absent."""
+    if ":" in action_id:
+        base, target = action_id.split(":", 1)
+        return base, target
+    return action_id, ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +64,7 @@ class TravelerActionSpec:
     money_cost: int
     target_country: str
     description: str
+    extra: Dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
@@ -114,9 +143,11 @@ class TravelerSession:
         """Build the list of UI/logic action specifications available in this level."""
         specs: List[TravelerActionSpec] = []
         dest_spec: CountrySpec = self.engine.countries[self.level.destination]
+        origin = self.level.origin
 
         for act_id in self.level.available_actions:
-            if act_id == "wait_day":
+            base, explicit_target = split_action(act_id)
+            if base == "wait_day":
                 specs.append(
                     TravelerActionSpec(
                         action_id="wait_day",
@@ -128,47 +159,40 @@ class TravelerSession:
                         description="Advance the calendar by 1 day without spending money.",
                     )
                 )
-            elif act_id == "travel":
+            elif base == "travel":
                 specs.append(
                     TravelerActionSpec(
                         action_id="travel",
-                        label=f"Depart to {dest_spec.name}",
+                        label=f"DEPART TO {dest_spec.name.upper()}",
                         doc_type="",
                         days_cost=0,
                         money_cost=0,
                         target_country=self.level.destination,
-                        description="Proceed to border control and present your current document dossier.",
+                        description="Fly out and present your documents at border control.",
                     )
                 )
-            elif act_id in ACTION_TO_DOC_TYPE:
-                doc_type = ACTION_TO_DOC_TYPE[act_id]
+            elif base in ACTION_DEFS:
+                adef = ACTION_DEFS[base]
+                doc_type = str(adef["doc"])
                 doc_spec: DocumentSpec = self.engine.documents[doc_type]
-                if doc_type == "visa":
-                    days_cost = dest_spec.visa_processing_days
-                    money_cost = dest_spec.visa_fee
-                    target = self.level.destination
-                    label = f"Apply: {dest_spec.name} Visa"
-                elif doc_type == "transit_permit":
-                    days_cost = doc_spec.processing_days
-                    money_cost = doc_spec.cost
-                    target = (
-                        self.level.transit_countries[0]
-                        if self.level.transit_countries
-                        else self.level.destination
-                    )
-                    t_name = self._country_name(target)
-                    label = f"Permit: {t_name} Transit"
-                elif doc_type == "invitation_letter":
-                    days_cost = doc_spec.processing_days
-                    money_cost = doc_spec.cost
-                    target = self.level.destination
-                    label = doc_spec.action_label
+                target = ""
+                if doc_spec.target_country_specific:
+                    target = explicit_target or self.level.destination
+                money_cost = int(adef["cost"]) if "cost" in adef else self.engine.doc_cost(doc_type, target, origin)
+                days_cost = self.engine.doc_days(doc_type, target)
+                if "label" in adef:
+                    label = str(adef["label"])
                 else:
-                    days_cost = doc_spec.processing_days
-                    money_cost = doc_spec.cost
-                    target = ""
-                    label = doc_spec.action_label
-
+                    label = self.engine.doc_name(doc_type, target)
+                    if doc_type == "interview":
+                        label = f"Book: {label}"
+                    elif doc_type == "visa_form":
+                        label = f"Fill: {label}"
+                    elif doc_type in ("visa", "eta", "e_visa"):
+                        label = f"Apply: {label}"
+                    elif doc_type in ("hotel_booking", "flight_booking"):
+                        label = f"{label} ({self._country_name(target)})"
+                description = str(adef.get("description", doc_spec.description))
                 specs.append(
                     TravelerActionSpec(
                         action_id=act_id,
@@ -177,7 +201,8 @@ class TravelerSession:
                         days_cost=days_cost,
                         money_cost=money_cost,
                         target_country=target,
-                        description=doc_spec.description,
+                        description=description,
+                        extra=dict(adef.get("extra", {})),  # type: ignore[arg-type]
                     )
                 )
         return specs
@@ -198,19 +223,20 @@ class TravelerSession:
                 return False, "Cannot wait any longer: departure deadline has already passed."
             return True, "Advance calendar by 1 day."
 
-        if st.budget < action_spec.money_cost:
-            return (
-                False,
-                f"Insufficient budget: costs ${action_spec.money_cost}, you have ${st.budget}.",
-            )
-
         ok, reason = self.engine.can_apply_for_document(
             st,
             action_spec.doc_type,
             target_country=action_spec.target_country,
+            extra=action_spec.extra,
         )
         if not ok:
             return False, reason
+
+        if st.budget < action_spec.money_cost:
+            return (
+                False,
+                f"Not enough money: costs ${action_spec.money_cost}, you have ${st.budget}.",
+            )
 
         return True, f"Takes {action_spec.days_cost}d, costs ${action_spec.money_cost}."
 
@@ -259,10 +285,9 @@ class TravelerSession:
 
         # Document application/renewal action
         self._apply_document_action_to_state(self.state, spec)
-        doc_spec = self.engine.documents[spec.doc_type]
         new_doc = self.state.documents[-1]
         msg = (
-            f"Day {self.state.current_day}: Obtained {doc_spec.name} "
+            f"Day {self.state.current_day}: Got {self.engine.doc_name(spec.doc_type, spec.target_country)} "
             f"(Valid until Day {new_doc.expiry_day}, -${spec.money_cost}, +{spec.days_cost}d)."
         )
         self.status_log.append(msg)
@@ -279,14 +304,13 @@ class TravelerSession:
         spec: TravelerActionSpec,
     ) -> None:
         """Mutate st in-place by paying money, advancing days, and issuing the document."""
-        doc_spec = self.engine.documents[spec.doc_type]
         st.budget -= spec.money_cost
         st.current_day += spec.days_cost
         st.action_history.append(spec.action_id)
 
         issue_day = st.current_day
-        expiry_day = issue_day + doc_spec.validity_days
-        extra = {}
+        expiry_day = issue_day + self.engine.doc_validity(spec.doc_type, spec.target_country)
+        extra: Dict[str, object] = dict(spec.extra)
         if spec.doc_type == "bank_statement":
             extra["balance"] = st.declared_bank_balance
 
@@ -377,7 +401,12 @@ def find_winning_action_sequence(
             sig = (
                 nxt.current_day,
                 nxt.budget,
-                tuple((d.doc_type, d.target_country, d.expiry_day) for d in nxt.documents),
+                tuple(
+                    sorted(
+                        (d.doc_type, d.target_country, d.expiry_day, str(sorted(d.extra_data.items())))
+                        for d in nxt.documents
+                    )
+                ),
             )
             if sig not in visited:
                 visited.add(sig)

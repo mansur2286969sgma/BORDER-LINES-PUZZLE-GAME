@@ -29,10 +29,11 @@ class ProgressManager:
             if home and home != "~" and os.path.isdir(home):
                 save_dir = os.path.join(home, ".border_lines")
                 os.makedirs(save_dir, exist_ok=True)
-                return os.path.join(save_dir, "progress.json")
+                # v2: real-countries campaign (level ids changed, old saves are not reused)
+                return os.path.join(save_dir, "progress_v2.json")
         except OSError:
             pass
-        return os.path.join(self.project_root, "progress.json")
+        return os.path.join(self.project_root, "progress_v2.json")
 
     def load(self) -> None:
         """Load progress and settings from JSON, ignoring corrupted files gracefully."""
@@ -93,10 +94,6 @@ class ProgressManager:
     def unlock_all(self) -> None:
         """Unlock all Traveler levels and Consul shifts immediately."""
         self.unlock_all_override = True
-        for lvl in range(1, 6):
-            self.traveler_stars.setdefault(lvl, 1)
-        for sh in range(1, 6):
-            self.consul_stars.setdefault(sh, 1)
         self.save()
 
     def completed_traveler_count(self) -> int:

@@ -68,18 +68,16 @@ def load_countries(path: str) -> Dict[str, CountrySpec]:
     req_keys = [
         "id",
         "name",
-        "motto",
+        "short_code",
+        "capital",
         "description",
         "map_pos",
         "flag",
-        "visa_processing_days",
-        "visa_fee",
         "passport_min_validity_days",
-        "min_bank_balance",
         "required_documents",
-        "visa_prerequisites",
         "relations",
     ]
+    valid_entry = {"visa_free", "eta", "e_visa", "visa_required"}
     for idx, item in enumerate(raw["countries"]):
         ctx = f"{path} -> countries[{idx}]"
         _require_fields(item, req_keys, ctx)
@@ -95,23 +93,42 @@ def load_countries(path: str) -> Dict[str, CountrySpec]:
             emblem=str(flag_raw.get("emblem", "none")),
             emblem_color=(int(emblem_col[0]), int(emblem_col[1]), int(emblem_col[2])),
         )
+        relations = {str(k): str(v) for k, v in dict(item["relations"]).items()}
+        for origin, entry in relations.items():
+            if entry not in valid_entry:
+                raise DataLoadError(f"{ctx}: Unknown entry type '{entry}' for origin '{origin}'.")
+        doc_rules: Dict[str, Dict[str, Any]] = {}
+        for doc_id, rule in dict(item.get("doc_rules", {})).items():
+            if not isinstance(rule, dict):
+                raise DataLoadError(f"{ctx}.doc_rules.{doc_id}: Expected an object.")
+            doc_rules[str(doc_id)] = dict(rule)
         pos = item["map_pos"]
         country = CountrySpec(
             id=str(item["id"]),
             name=str(item["name"]),
-            motto=str(item["motto"]),
+            short_code=str(item["short_code"]),
+            capital=str(item["capital"]),
             description=str(item["description"]),
             map_pos=(int(pos[0]), int(pos[1])),
             flag=flag,
-            visa_processing_days=int(item["visa_processing_days"]),
-            visa_fee=int(item["visa_fee"]),
+            zone=str(item.get("zone", "")),
+            transit_rule=str(item.get("transit_rule", "airside")),
             passport_min_validity_days=int(item["passport_min_validity_days"]),
-            min_bank_balance=int(item["min_bank_balance"]),
+            min_bank_balance=int(item.get("min_bank_balance", 0)),
+            min_insurance_coverage=int(item.get("min_insurance_coverage", 0)),
             required_documents=tuple(str(x) for x in item["required_documents"]),
-            visa_prerequisites=tuple(str(x) for x in item["visa_prerequisites"]),
-            relations={str(k): str(v) for k, v in dict(item["relations"]).items()},
+            visa_border_documents=tuple(str(x) for x in item.get("visa_border_documents", [])),
+            relations=relations,
+            doc_rules=doc_rules,
+            fact=str(item.get("fact", "")),
         )
         countries[country.id] = country
+
+    # Every relation must point at a known country
+    for cid, c in countries.items():
+        for origin in c.relations:
+            if origin not in countries:
+                raise DataLoadError(f"{path}: Country '{cid}' lists unknown origin '{origin}'.")
     return countries
 
 
@@ -155,6 +172,7 @@ def load_documents(path: str) -> Dict[str, DocumentSpec]:
             requires_stamp=bool(item["requires_stamp"]),
             target_country_specific=bool(item["target_country_specific"]),
             common_errors=tuple(str(x) for x in item["common_errors"]),
+            electronic=bool(item.get("electronic", False)),
         )
         docs[doc.id] = doc
     return docs
@@ -241,12 +259,25 @@ def load_traveler_levels(
                 start_budget=int(item["start_budget"]),
                 declared_bank_balance=int(item["declared_bank_balance"]),
                 initial_documents=tuple(init_docs),
-                available_actions=tuple(str(a) for a in item["available_actions"]),
+                available_actions=tuple(_check_actions(item["available_actions"], countries, ctx)),
                 hints=tuple(str(h) for h in item["hints"]),
                 star_thresholds=dict(item["star_thresholds"]),
             )
         )
     return levels
+
+
+def _check_actions(actions: List[Any], countries: Dict[str, CountrySpec], ctx: str) -> List[str]:
+    """Validate action ids; an action may name a target country as 'apply_eta:usa'."""
+    result: List[str] = []
+    for act in actions:
+        act_s = str(act)
+        if ":" in act_s:
+            target = act_s.split(":", 1)[1]
+            if target not in countries:
+                raise DataLoadError(f"{ctx}: Action '{act_s}' targets unknown country '{target}'.")
+        result.append(act_s)
+    return result
 
 
 def load_consul_shifts(

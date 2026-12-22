@@ -1,160 +1,904 @@
 {
   "countries": [
     {
-      "id": "valdoria",
-      "name": "Valdoria",
-      "motto": "Order Through Paperwork",
-      "description": "A grand alpine republic famous for clockwork bureaucracy and chocolate stamps.",
-      "map_pos": [180, 175],
+      "id": "kazakhstan",
+      "name": "Kazakhstan",
+      "short_code": "KZ",
+      "capital": "Astana",
+      "description": "Visa-free for 30 days for most visitors, including all countries in this game. QazETA, a new online entry permit for visa-free visitors, runs in pilot mode.",
+      "map_pos": [
+        520,
+        118
+      ],
+      "flag": {
+        "style": "kazakhstan",
+        "colors": [
+          [
+            0,
+            175,
+            202
+          ],
+          [
+            254,
+            197,
+            0
+          ]
+        ]
+      },
+      "transit_rule": "airside",
+      "passport_min_validity_days": 90,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "usa": "visa_free",
+        "china": "visa_free",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_free",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "passport": {
+          "issuer": "Ministry of Internal Affairs"
+        }
+      },
+      "fact": "QazETA launched in 2026 as a pilot: recommended, not yet mandatory, for visa-free visitors.",
+      "zone": ""
+    },
+    {
+      "id": "usa",
+      "name": "USA",
+      "short_code": "US",
+      "capital": "Washington, D.C.",
+      "description": "Visa Waiver Program countries use an ESTA. Everyone else needs a visa: DS-160 form, then an embassy interview. No airside transit - connecting flights need ESTA or a visa too.",
+      "map_pos": [
+        78,
+        200
+      ],
+      "flag": {
+        "style": "usa",
+        "colors": [
+          [
+            178,
+            34,
+            52
+          ],
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            60,
+            59,
+            110
+          ]
+        ]
+      },
+      "transit_rule": "full_entry",
+      "passport_min_validity_days": 180,
+      "min_bank_balance": 2000,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "kazakhstan": "visa_required",
+        "china": "visa_required",
+        "japan": "eta",
+        "south_korea": "eta",
+        "uk": "eta",
+        "germany": "eta",
+        "france": "eta",
+        "italy": "eta",
+        "spain": "eta",
+        "turkey": "visa_required",
+        "uae": "visa_required"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "US B1/B2 Visa",
+          "issuer": "U.S. Embassy",
+          "cost": 185,
+          "days": 3,
+          "validity_days": 1825,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "DS-160 Form",
+          "issuer": "U.S. Department of State"
+        },
+        "interview": {
+          "name": "Embassy Interview",
+          "issuer": "U.S. Embassy",
+          "cost": 0,
+          "days": 7,
+          "prerequisites": [
+            "visa_form",
+            "bank_statement",
+            "employment_letter"
+          ]
+        },
+        "eta": {
+          "name": "ESTA",
+          "issuer": "U.S. Customs and Border Protection",
+          "cost": 40,
+          "days": 1,
+          "validity_days": 730
+        }
+      },
+      "fact": "No airside transit in the USA: even a connecting passenger needs an ESTA or a visa.",
+      "zone": ""
+    },
+    {
+      "id": "uk",
+      "name": "United Kingdom",
+      "short_code": "GB",
+      "capital": "London",
+      "description": "Most visa-free visitors need a UK ETA (online, GBP 20). Visa nationals apply for a Standard Visitor visa and give biometrics at a visa centre.",
+      "map_pos": [
+        212,
+        92
+      ],
+      "flag": {
+        "style": "uk",
+        "colors": [
+          [
+            1,
+            33,
+            105
+          ],
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            200,
+            16,
+            46
+          ]
+        ]
+      },
+      "transit_rule": "airside",
+      "passport_min_validity_days": 30,
+      "min_bank_balance": 1500,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "kazakhstan": "visa_required",
+        "usa": "eta",
+        "china": "visa_required",
+        "japan": "eta",
+        "south_korea": "eta",
+        "germany": "eta",
+        "france": "eta",
+        "italy": "eta",
+        "spain": "eta",
+        "turkey": "visa_required",
+        "uae": "eta"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "UK Standard Visitor Visa",
+          "issuer": "UK Visas and Immigration",
+          "cost": 180,
+          "days": 5,
+          "validity_days": 180,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "UK Online Visa Form",
+          "issuer": "UK Visas and Immigration"
+        },
+        "interview": {
+          "name": "UK Biometrics Appointment",
+          "issuer": "UK Visa Application Centre",
+          "cost": 0,
+          "days": 2,
+          "prerequisites": [
+            "visa_form",
+            "bank_statement"
+          ]
+        },
+        "eta": {
+          "name": "UK ETA",
+          "issuer": "UK Home Office",
+          "cost": 27,
+          "days": 3,
+          "validity_days": 730
+        }
+      },
+      "fact": "The UK ETA fee rose from GBP 16 to GBP 20 on 8 April 2026.",
+      "zone": ""
+    },
+    {
+      "id": "germany",
+      "name": "Germany",
+      "short_code": "DE",
+      "capital": "Berlin",
+      "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
+      "map_pos": [
+        330,
+        92
+      ],
       "flag": {
         "style": "tricolor_h",
-        "colors": [[44, 82, 130], [237, 242, 247], [197, 48, 48]],
-        "emblem": "star",
-        "emblem_color": [214, 158, 46]
+        "colors": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            221,
+            0,
+            0
+          ],
+          [
+            255,
+            206,
+            0
+          ]
+        ]
       },
-      "visa_processing_days": 2,
-      "visa_fee": 40,
-      "passport_min_validity_days": 15,
-      "min_bank_balance": 0,
-      "required_documents": ["passport", "visa"],
-      "visa_prerequisites": ["passport"],
+      "zone": "schengen",
+      "transit_rule": "airside",
+      "passport_min_validity_days": 90,
+      "min_bank_balance": 1000,
+      "min_insurance_coverage": 30000,
+      "required_documents": [
+        "passport"
+      ],
+      "visa_border_documents": [
+        "travel_insurance"
+      ],
       "relations": {
-        "norwen": "visa_free",
-        "keshmar": "visa_required",
-        "orlanda": "visa_required",
-        "tavik": "visa_required",
-        "sunmere": "visa_free"
-      }
+        "kazakhstan": "visa_required",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_required",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Schengen Visa (C)",
+          "issuer": "Schengen Consulate",
+          "cost": 105,
+          "days": 5,
+          "validity_days": 30,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "Schengen Visa Form",
+          "issuer": "Schengen Consulate"
+        },
+        "interview": {
+          "name": "Biometrics at Visa Centre",
+          "issuer": "VFS Global Visa Centre",
+          "cost": 35,
+          "days": 2,
+          "prerequisites": [
+            "visa_form",
+            "travel_insurance",
+            "hotel_booking",
+            "flight_booking",
+            "bank_statement"
+          ]
+        }
+      },
+      "fact": "A Schengen visa issued by France or Italy is just as valid at a German border."
     },
     {
-      "id": "norwen",
-      "name": "Norwen",
-      "motto": "Pine, Fjord, and Seal",
-      "description": "A northern maritime commonwealth with brisk winds and strict passport validity laws.",
-      "map_pos": [390, 120],
-      "flag": {
-        "style": "nordic_cross",
-        "colors": [[26, 54, 93], [246, 224, 94], [43, 108, 176]],
-        "emblem": "none",
-        "emblem_color": [255, 255, 255]
-      },
-      "visa_processing_days": 2,
-      "visa_fee": 50,
-      "passport_min_validity_days": 30,
-      "min_bank_balance": 100,
-      "required_documents": ["passport", "visa"],
-      "visa_prerequisites": ["passport"],
-      "relations": {
-        "valdoria": "visa_required",
-        "keshmar": "visa_required",
-        "orlanda": "visa_free",
-        "tavik": "visa_required",
-        "sunmere": "visa_required"
-      }
-    },
-    {
-      "id": "keshmar",
-      "name": "Keshmar",
-      "motto": "Sands of Precision",
-      "description": "A bustling desert federation of spice merchants, solar towers, and meticulous health inspectors.",
-      "map_pos": [610, 165],
+      "id": "france",
+      "name": "France",
+      "short_code": "FR",
+      "capital": "Paris",
+      "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
+      "map_pos": [
+        212,
+        200
+      ],
       "flag": {
         "style": "tricolor_v",
-        "colors": [[192, 86, 33], [254, 243, 199], [47, 133, 90]],
-        "emblem": "sun",
-        "emblem_color": [192, 86, 33]
+        "colors": [
+          [
+            0,
+            35,
+            149
+          ],
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            237,
+            41,
+            57
+          ]
+        ]
       },
-      "visa_processing_days": 3,
-      "visa_fee": 60,
+      "zone": "schengen",
+      "transit_rule": "airside",
+      "passport_min_validity_days": 90,
+      "min_bank_balance": 1000,
+      "min_insurance_coverage": 30000,
+      "required_documents": [
+        "passport"
+      ],
+      "visa_border_documents": [
+        "travel_insurance"
+      ],
+      "relations": {
+        "kazakhstan": "visa_required",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_required",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Schengen Visa (C)",
+          "issuer": "Schengen Consulate",
+          "cost": 105,
+          "days": 5,
+          "validity_days": 30,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "Schengen Visa Form",
+          "issuer": "Schengen Consulate"
+        },
+        "interview": {
+          "name": "Biometrics at Visa Centre",
+          "issuer": "VFS Global Visa Centre",
+          "cost": 35,
+          "days": 2,
+          "prerequisites": [
+            "visa_form",
+            "travel_insurance",
+            "hotel_booking",
+            "flight_booking",
+            "bank_statement"
+          ]
+        }
+      },
+      "fact": "Schengen visa fee: EUR 90 (about $105). Insurance must cover at least EUR 30,000."
+    },
+    {
+      "id": "italy",
+      "name": "Italy",
+      "short_code": "IT",
+      "capital": "Rome",
+      "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
+      "map_pos": [
+        330,
+        200
+      ],
+      "flag": {
+        "style": "tricolor_v",
+        "colors": [
+          [
+            0,
+            146,
+            70
+          ],
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            206,
+            43,
+            55
+          ]
+        ]
+      },
+      "zone": "schengen",
+      "transit_rule": "airside",
+      "passport_min_validity_days": 90,
+      "min_bank_balance": 1000,
+      "min_insurance_coverage": 30000,
+      "required_documents": [
+        "passport"
+      ],
+      "visa_border_documents": [
+        "travel_insurance"
+      ],
+      "relations": {
+        "kazakhstan": "visa_required",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_required",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Schengen Visa (C)",
+          "issuer": "Schengen Consulate",
+          "cost": 105,
+          "days": 5,
+          "validity_days": 30,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "Schengen Visa Form",
+          "issuer": "Schengen Consulate"
+        },
+        "interview": {
+          "name": "Biometrics at Visa Centre",
+          "issuer": "VFS Global Visa Centre",
+          "cost": 35,
+          "days": 2,
+          "prerequisites": [
+            "visa_form",
+            "travel_insurance",
+            "hotel_booking",
+            "flight_booking",
+            "bank_statement"
+          ]
+        }
+      },
+      "fact": "Schengen rule: stay at most 90 days in any 180-day period."
+    },
+    {
+      "id": "spain",
+      "name": "Spain",
+      "short_code": "ES",
+      "capital": "Madrid",
+      "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
+      "map_pos": [
+        212,
+        308
+      ],
+      "flag": {
+        "style": "spain",
+        "colors": [
+          [
+            170,
+            21,
+            27
+          ],
+          [
+            241,
+            191,
+            0
+          ]
+        ]
+      },
+      "zone": "schengen",
+      "transit_rule": "airside",
+      "passport_min_validity_days": 90,
+      "min_bank_balance": 1000,
+      "min_insurance_coverage": 30000,
+      "required_documents": [
+        "passport"
+      ],
+      "visa_border_documents": [
+        "travel_insurance"
+      ],
+      "relations": {
+        "kazakhstan": "visa_required",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "turkey": "visa_required",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Schengen Visa (C)",
+          "issuer": "Schengen Consulate",
+          "cost": 105,
+          "days": 5,
+          "validity_days": 30,
+          "prerequisites": [
+            "visa_form",
+            "interview"
+          ]
+        },
+        "visa_form": {
+          "name": "Schengen Visa Form",
+          "issuer": "Schengen Consulate"
+        },
+        "interview": {
+          "name": "Biometrics at Visa Centre",
+          "issuer": "VFS Global Visa Centre",
+          "cost": 35,
+          "days": 2,
+          "prerequisites": [
+            "visa_form",
+            "travel_insurance",
+            "hotel_booking",
+            "flight_booking",
+            "bank_statement"
+          ]
+        }
+      },
+      "fact": "Schengen border guards can ask for proof of funds, accommodation and a return ticket."
+    },
+    {
+      "id": "turkey",
+      "name": "Turkey",
+      "short_code": "TR",
+      "capital": "Ankara",
+      "description": "Visa-free for every nationality in this game. The passport must stay valid for 150 days after entry.",
+      "map_pos": [
+        440,
+        250
+      ],
+      "flag": {
+        "style": "turkey",
+        "colors": [
+          [
+            227,
+            10,
+            23
+          ],
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "transit_rule": "airside",
+      "passport_min_validity_days": 150,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "kazakhstan": "visa_free",
+        "usa": "visa_free",
+        "china": "visa_free",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Turkish Visa",
+          "issuer": "Embassy of Turkiye",
+          "cost": 60,
+          "days": 5
+        }
+      },
+      "fact": "Chinese citizens can enter Turkey visa-free since 2 January 2026.",
+      "zone": ""
+    },
+    {
+      "id": "uae",
+      "name": "UAE",
+      "short_code": "AE",
+      "capital": "Abu Dhabi",
+      "description": "Visa-free on arrival for most nationalities here (Kazakhstan: 30 days since 2018). Turkish citizens apply online for a UAE e-visa (simplified).",
+      "map_pos": [
+        470,
+        355
+      ],
+      "flag": {
+        "style": "uae",
+        "colors": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            0,
+            115,
+            47
+          ],
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "transit_rule": "airside",
+      "passport_min_validity_days": 180,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "kazakhstan": "visa_free",
+        "usa": "visa_free",
+        "china": "visa_free",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "e_visa"
+      },
+      "doc_rules": {
+        "e_visa": {
+          "name": "UAE e-Visa",
+          "issuer": "UAE ICP",
+          "cost": 90,
+          "days": 2,
+          "validity_days": 60,
+          "prerequisites": [
+            "flight_booking",
+            "hotel_booking"
+          ]
+        }
+      },
+      "fact": "Kazakhstan and the UAE have had mutual 30-day visa-free travel since March 2018.",
+      "zone": ""
+    },
+    {
+      "id": "china",
+      "name": "China",
+      "short_code": "CN",
+      "capital": "Beijing",
+      "description": "30 days visa-free for Kazakhstan (mutual) and 49 countries under China's unilateral policy. US and Turkish citizens need a visa. 240-hour visa-free transit exists.",
+      "map_pos": [
+        640,
+        232
+      ],
+      "flag": {
+        "style": "china",
+        "colors": [
+          [
+            238,
+            28,
+            37
+          ],
+          [
+            255,
+            255,
+            0
+          ]
+        ]
+      },
+      "transit_rule": "visa_free_transit",
+      "passport_min_validity_days": 180,
+      "required_documents": [
+        "passport"
+      ],
+      "relations": {
+        "kazakhstan": "visa_free",
+        "usa": "visa_required",
+        "japan": "visa_free",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_required",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "China L Visa (Tourist)",
+          "issuer": "Chinese Visa Application Centre",
+          "cost": 140,
+          "days": 4,
+          "validity_days": 90,
+          "prerequisites": [
+            "visa_form",
+            "hotel_booking",
+            "flight_booking"
+          ]
+        },
+        "visa_form": {
+          "name": "China Online Visa Form",
+          "issuer": "Chinese Visa Application Centre"
+        }
+      },
+      "fact": "On 1 Dec 2026 China extended 30-day visa-free entry for 49 countries until the end of 2028.",
+      "zone": ""
+    },
+    {
+      "id": "south_korea",
+      "name": "South Korea",
+      "short_code": "KR",
+      "capital": "Seoul",
+      "description": "Visa-waiver visitors need a K-ETA approved online before boarding. 22 countries (USA, UK, Japan, Germany...) are temporarily exempt.",
+      "map_pos": [
+        748,
+        140
+      ],
+      "flag": {
+        "style": "south_korea",
+        "colors": [
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            205,
+            46,
+            58
+          ],
+          [
+            0,
+            71,
+            160
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "transit_rule": "airside",
       "passport_min_validity_days": 30,
-      "min_bank_balance": 150,
-      "required_documents": ["passport", "visa", "vaccination_certificate", "travel_insurance"],
-      "visa_prerequisites": ["passport", "invitation_letter"],
+      "required_documents": [
+        "passport"
+      ],
       "relations": {
-        "valdoria": "visa_required",
-        "norwen": "visa_required",
-        "orlanda": "visa_required",
-        "tavik": "transit_permit_required",
-        "sunmere": "visa_required"
-      }
+        "kazakhstan": "eta",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "japan": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "eta",
+        "uae": "eta"
+      },
+      "doc_rules": {
+        "eta": {
+          "name": "K-ETA",
+          "issuer": "Korea Immigration Service",
+          "cost": 7,
+          "days": 1,
+          "validity_days": 1095
+        },
+        "visa": {
+          "name": "Korea C-3 Visa",
+          "issuer": "Korean Embassy",
+          "cost": 40,
+          "days": 5,
+          "validity_days": 90,
+          "prerequisites": [
+            "visa_form",
+            "bank_statement",
+            "employment_letter"
+          ]
+        },
+        "visa_form": {
+          "name": "Korea Visa Form",
+          "issuer": "Korean Embassy"
+        }
+      },
+      "fact": "The K-ETA exemption for 22 countries was extended until 31 Dec 2027.",
+      "zone": ""
     },
     {
-      "id": "orlanda",
-      "name": "Orlanda",
-      "motto": "Harbors Open to the Prepared",
-      "description": "A verdant canal nation of art galleries, botanical domes, and multi-tiered financial audits.",
-      "map_pos": [230, 310],
+      "id": "japan",
+      "name": "Japan",
+      "short_code": "JP",
+      "capital": "Tokyo",
+      "description": "Visa-free for most visitors here. Kazakhstan and China citizens need a visa. For Kazakhstan citizens the visa fee is waived (reciprocal arrangement).",
+      "map_pos": [
+        748,
+        280
+      ],
       "flag": {
-        "style": "bicolor_h",
-        "colors": [[49, 151, 149], [255, 250, 240]],
-        "emblem": "circle",
-        "emblem_color": [221, 107, 32]
+        "style": "japan",
+        "colors": [
+          [
+            255,
+            255,
+            255
+          ],
+          [
+            188,
+            0,
+            45
+          ]
+        ]
       },
-      "visa_processing_days": 2,
-      "visa_fee": 45,
-      "passport_min_validity_days": 20,
-      "min_bank_balance": 200,
-      "required_documents": ["passport", "visa", "bank_statement", "travel_insurance"],
-      "visa_prerequisites": ["passport"],
-      "relations": {
-        "valdoria": "visa_required",
-        "norwen": "visa_free",
-        "keshmar": "visa_required",
-        "tavik": "visa_required",
-        "sunmere": "visa_free"
-      }
-    },
-    {
-      "id": "tavik",
-      "name": "Tavik",
-      "motto": "Every Crossing Accounted For",
-      "description": "An industrial highland crossroads guarding the central rail corridor between East and West.",
-      "map_pos": [445, 275],
-      "flag": {
-        "style": "diagonal",
-        "colors": [[74, 85, 104], [226, 232, 240], [155, 44, 44]],
-        "emblem": "diamond",
-        "emblem_color": [236, 201, 75]
-      },
-      "visa_processing_days": 3,
-      "visa_fee": 55,
-      "passport_min_validity_days": 25,
-      "min_bank_balance": 150,
-      "required_documents": ["passport", "visa", "invitation_letter", "transit_permit"],
-      "visa_prerequisites": ["passport", "invitation_letter"],
-      "relations": {
-        "valdoria": "transit_permit_required",
-        "norwen": "transit_permit_required",
-        "keshmar": "transit_permit_required",
-        "orlanda": "transit_permit_required",
-        "sunmere": "transit_permit_required"
-      }
-    },
-    {
-      "id": "sunmere",
-      "name": "Sunmere",
-      "motto": "Breeze, Citrus, and Rubber Stamps",
-      "description": "A sunny archipelago where ferries run on time and every visitor needs certified health & transit papers.",
-      "map_pos": [650, 315],
-      "flag": {
-        "style": "stripes",
-        "colors": [[56, 178, 172], [254, 235, 200], [237, 137, 54]],
-        "emblem": "sun",
-        "emblem_color": [221, 107, 32]
-      },
-      "visa_processing_days": 2,
-      "visa_fee": 50,
+      "transit_rule": "airside",
       "passport_min_validity_days": 30,
-      "min_bank_balance": 200,
-      "required_documents": ["passport", "visa", "vaccination_certificate", "travel_insurance", "bank_statement"],
-      "visa_prerequisites": ["passport", "invitation_letter"],
+      "min_bank_balance": 1500,
+      "required_documents": [
+        "passport"
+      ],
       "relations": {
-        "valdoria": "visa_required",
-        "norwen": "visa_required",
-        "keshmar": "visa_required",
-        "orlanda": "visa_free",
-        "tavik": "transit_permit_required"
-      }
+        "kazakhstan": "visa_required",
+        "usa": "visa_free",
+        "china": "visa_required",
+        "south_korea": "visa_free",
+        "uk": "visa_free",
+        "germany": "visa_free",
+        "france": "visa_free",
+        "italy": "visa_free",
+        "spain": "visa_free",
+        "turkey": "visa_free",
+        "uae": "visa_free"
+      },
+      "doc_rules": {
+        "visa": {
+          "name": "Japan Visitor Visa",
+          "issuer": "Embassy of Japan",
+          "cost": 100,
+          "cost_by_origin": {
+            "kazakhstan": 0
+          },
+          "days": 5,
+          "validity_days": 90,
+          "prerequisites": [
+            "visa_form",
+            "bank_statement",
+            "hotel_booking",
+            "flight_booking"
+          ]
+        },
+        "visa_form": {
+          "name": "Japan Visa Form",
+          "issuer": "Embassy of Japan"
+        }
+      },
+      "fact": "Japan charges no visa fee to Kazakhstan citizens; most others pay about 15,000 yen since July 2026.",
+      "zone": ""
     }
   ]
 }

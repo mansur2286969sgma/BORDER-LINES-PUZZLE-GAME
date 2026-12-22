@@ -1,6 +1,6 @@
 """Reusable modern flat UI widgets: Button, Panel, Slider, Tooltip, and DocumentCard."""
 
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import pygame
 
@@ -98,16 +98,14 @@ class Button:
         pygame.draw.rect(surface, border_col, draw_rect, width=2, border_radius=8)
 
         fg = self.text_color if self.enabled else (130, 140, 155)
+        max_w = self.rect.width - 14
         if self.subtitle:
-            f_main = fonts.get(16, bold=True)
-            f_sub = fonts.get(13, bold=False)
-            s_main = f_main.render(self.text, True, fg)
-            s_sub = f_sub.render(self.subtitle, True, COLOR_ACCENT_GOLD if self.enabled else fg)
+            s_main = self._fit(fonts, self.text, 16, max_w, fg)
+            s_sub = self._fit(fonts, self.subtitle, 13, max_w, COLOR_ACCENT_GOLD if self.enabled else fg, bold=False)
             surface.blit(s_main, (draw_rect.centerx - s_main.get_width() // 2, draw_rect.top + 7))
             surface.blit(s_sub, (draw_rect.centerx - s_sub.get_width() // 2, draw_rect.bottom - s_sub.get_height() - 6))
         else:
-            f_main = fonts.get(17, bold=True)
-            s_main = f_main.render(self.text, True, fg)
+            s_main = self._fit(fonts, self.text, 17, max_w, fg)
             surface.blit(
                 s_main,
                 (
@@ -115,6 +113,23 @@ class Button:
                     draw_rect.centery - s_main.get_height() // 2,
                 ),
             )
+
+
+    @staticmethod
+    def _fit(
+        fonts: FontBank,
+        text: str,
+        size: int,
+        max_w: int,
+        color: Tuple[int, int, int],
+        bold: bool = True,
+    ) -> pygame.Surface:
+        """Render text, shrinking the font (down to 11px) until it fits max_w."""
+        surf = fonts.get(size, bold=bold).render(text, True, color)
+        while surf.get_width() > max_w and size > 11:
+            size -= 1
+            surf = fonts.get(size, bold=bold).render(text, True, color)
+        return surf
 
 
 class Panel:
@@ -269,6 +284,7 @@ class DocumentCard:
         countries: Dict[str, CountrySpec],
         portrait: Optional[PortraitSpec] = None,
         interactive_fields: bool = True,
+        engine: Optional[Any] = None,
     ) -> None:
         self.rect = pygame.Rect(rect)
         self.doc = doc
@@ -276,6 +292,8 @@ class DocumentCard:
         self.countries = countries
         self.portrait = portrait
         self.interactive_fields = interactive_fields
+        self.engine = engine
+        self.compact = self.rect.width < 200
         self.field_rects: Dict[str, Tuple[pygame.Rect, str]] = {}
 
     def _country_name(self, cid: str) -> str:
@@ -324,8 +342,23 @@ class DocumentCard:
         f_val = fonts.get(13, bold=True)
         f_mono = fonts.get(11, bold=True, mono=True)
 
-        title_surf = f_hdr.render(self.doc_spec.name.upper(), True, COLOR_TEXT_MAIN)
-        surface.blit(title_surf, (hdr_rect.x + 10, hdr_rect.centery - title_surf.get_height() // 2))
+        title = self.doc_spec.name
+        issuer = self.doc_spec.issuer
+        if self.engine is not None:
+            title = self.engine.doc_name(self.doc.doc_type, self.doc.target_country)
+            issuer = self.engine.doc_issuer(self.doc.doc_type, self.doc.target_country)
+            if self.doc.doc_type == "passport" and self.doc.nationality in self.countries:
+                title = f"{self.countries[self.doc.nationality].name} Passport"
+        title_max = hdr_rect.width - 50
+        size = 13 if self.compact else 14
+        title_surf = fonts.get(size, bold=True).render(title.upper(), True, COLOR_TEXT_MAIN)
+        while title_surf.get_width() > title_max and size > 9:
+            size -= 1
+            title_surf = fonts.get(size, bold=True).render(title.upper(), True, COLOR_TEXT_MAIN)
+        surface.blit(title_surf, (hdr_rect.x + 8, hdr_rect.centery - title_surf.get_height() // 2))
+        if self.compact:
+            f_lbl = fonts.get(11, bold=False)
+            f_val = fonts.get(12, bold=True)
 
         # Optional small flag in header
         flag_cid = self.doc.target_country or self.doc.nationality
@@ -353,11 +386,15 @@ class DocumentCard:
         ]
 
         if self.doc_spec.target_country_specific:
+            target_txt = self._country_name(self.doc.target_country)
+            tc = self.countries.get(self.doc.target_country)
+            if self.doc.doc_type == "visa" and tc is not None and tc.zone == "schengen":
+                target_txt = f"Schengen ({tc.short_code})" if self.compact else f"Schengen Area (by {tc.name})"
             rows.append(
                 (
                     "target_country",
                     "Valid For:",
-                    self._country_name(self.doc.target_country),
+                    target_txt,
                     "Click to flag if this document was issued for the wrong destination/transit country.",
                 )
             )
@@ -375,7 +412,7 @@ class DocumentCard:
             (
                 "expiry_day",
                 "Expires:",
-                f"Day {self.doc.expiry_day} (Issued D{self.doc.issue_day})",
+                f"Day {self.doc.expiry_day}" if (self.compact or self.doc.issue_day < 1) else f"Day {self.doc.expiry_day} (Issued D{self.doc.issue_day})",
                 "Click to flag if expired or if passport validity buffer is too short.",
             )
         )
@@ -386,14 +423,28 @@ class DocumentCard:
                 (
                     "balance",
                     "Balance:",
-                    f"${bal} Certified Reserve",
+                    f"${bal:,}",
                     "Click to flag if bank balance is below the destination country's minimum.",
                 )
             )
+        if self.doc.doc_type == "travel_insurance":
+            cov = int(self.doc.extra_data.get("coverage", 0))
+            rows.append(
+                (
+                    "coverage",
+                    "Coverage:",
+                    f"EUR {cov:,}",
+                    "Click to flag if medical coverage is below the required minimum (Schengen: EUR 30,000).",
+                )
+            )
+        if self.compact:
+            rows = [r for r in rows if r[0] != "owner_name"]
+        label_w = 54 if self.compact else 62
+        row_step = 21 if (self.compact or (len(rows) >= 4 and self.rect.height < 170)) else 24
 
         row_w = self.rect.right - content_x - 8
         for f_key, lbl, val, tip in rows:
-            r_rect = pygame.Rect(content_x, content_y, row_w, 22)
+            r_rect = pygame.Rect(content_x, content_y, row_w, 20 if row_step < 24 else 22)
             self.field_rects[f_key] = (r_rect, tip)
 
             is_flagged = (self.doc.doc_type, f_key) in flags
@@ -408,11 +459,22 @@ class DocumentCard:
             if f_key == "expiry_day" and self.doc.expiry_day < current_day and not self.interactive_fields:
                 val_color = COLOR_DANGER
             val_s = f_val.render(val, True, val_color)
-            surface.blit(val_s, (r_rect.x + 62, r_rect.y + 2))
-            content_y += 24
+            surface.blit(val_s, (r_rect.x + label_w, r_rect.y + 2))
+            content_y += row_step
 
         # Stamp / Seal box in bottom-right corner
         stamp_rect = pygame.Rect(self.rect.right - 92, self.rect.bottom - 44, 84, 38)
+        if self.compact:
+            stamp_rect = pygame.Rect(self.rect.right - 50, self.rect.bottom - 40, 44, 34)
+        if not self.doc_spec.requires_stamp:
+            badge = f_mono.render("ONLINE", True, (60, 110, 170))
+            b_rect = badge.get_rect(center=stamp_rect.center)
+            pygame.draw.rect(surface, (220, 232, 246), b_rect.inflate(10, 8), border_radius=4)
+            pygame.draw.rect(surface, (60, 110, 170), b_rect.inflate(10, 8), width=1, border_radius=4)
+            surface.blit(badge, b_rect)
+            self._draw_signature(surface, f_lbl, issuer)
+            pygame.draw.rect(surface, (160, 152, 138), self.rect, width=2, border_radius=8)
+            return
         self.field_rects["stamped"] = (
             stamp_rect,
             "Official authentication stamp. Click to flag if the stamp is missing!",
@@ -436,10 +498,19 @@ class DocumentCard:
             no_s = f_mono.render("NO STAMP", True, (165, 95, 95))
             surface.blit(no_s, (stamp_rect.centerx - no_s.get_width() // 2, stamp_rect.centery - no_s.get_height() // 2))
 
-        # Signature line on bottom-left
+        self._draw_signature(surface, f_lbl, issuer)
+        pygame.draw.rect(surface, (160, 152, 138), self.rect, width=2, border_radius=8)
+
+    def _draw_signature(self, surface: pygame.Surface, font: pygame.font.Font, issuer: str) -> None:
+        """Signature line with the issuing authority on the bottom-left."""
+        if self.compact:
+            return
         sig_y = self.rect.bottom - 14
         pygame.draw.line(surface, (170, 165, 155), (self.rect.x + 12, sig_y), (self.rect.right - 102, sig_y), 1)
-        sig_txt = f_lbl.render(self.doc_spec.issuer[:22], True, (120, 125, 135))
+        max_w = self.rect.width - 116
+        txt = issuer
+        sig_txt = font.render(txt, True, (120, 125, 135))
+        while sig_txt.get_width() > max_w and len(txt) > 4:
+            txt = txt[:-2]
+            sig_txt = font.render(txt + ".", True, (120, 125, 135))
         surface.blit(sig_txt, (self.rect.x + 12, sig_y - 15))
-
-        pygame.draw.rect(surface, (160, 152, 138), self.rect, width=2, border_radius=8)

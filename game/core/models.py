@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 @dataclass(frozen=True)
 class FlagSpec:
-    """Procedural flag specification for a fictional country."""
+    """Procedural flag specification (style name + palette) for a real-world country."""
 
     style: str
     colors: Tuple[Tuple[int, int, int], ...]
@@ -14,29 +14,68 @@ class FlagSpec:
     emblem_color: Tuple[int, int, int] = (255, 255, 255)
 
 
+# Entry authorization types a destination can demand from a given nationality
+ENTRY_VISA_FREE: str = "visa_free"
+ENTRY_ETA: str = "eta"
+ENTRY_E_VISA: str = "e_visa"
+ENTRY_VISA: str = "visa_required"
+
+ENTRY_LABELS: Dict[str, str] = {
+    ENTRY_VISA_FREE: "VISA-FREE",
+    ENTRY_ETA: "ONLINE ETA",
+    ENTRY_E_VISA: "E-VISA",
+    ENTRY_VISA: "VISA REQUIRED",
+}
+
+# Maps an entry authorization type to the document that satisfies it
+ENTRY_TO_DOC: Dict[str, str] = {
+    ENTRY_ETA: "eta",
+    ENTRY_E_VISA: "e_visa",
+    ENTRY_VISA: "visa",
+}
+
+
 @dataclass(frozen=True)
 class CountrySpec:
-    """Definition of a fictional country and its border entry rules."""
+    """A real country with its (simplified) border entry rules.
+
+    relations maps a traveler's nationality to the authorization they need here:
+    visa_free, eta (ESTA / UK ETA / K-ETA), e_visa, or visa_required.
+    doc_rules overrides document names, fees, processing days, validity and
+    prerequisites for documents issued *for* this country (e.g. the US DS-160).
+    """
 
     id: str
     name: str
-    motto: str
+    short_code: str
+    capital: str
     description: str
     map_pos: Tuple[int, int]
     flag: FlagSpec
-    visa_processing_days: int
-    visa_fee: int
+    zone: str
+    transit_rule: str
     passport_min_validity_days: int
     min_bank_balance: int
+    min_insurance_coverage: int
     required_documents: Tuple[str, ...]
-    visa_prerequisites: Tuple[str, ...]
+    visa_border_documents: Tuple[str, ...]
     relations: Dict[str, str]
+    doc_rules: Dict[str, Dict[str, Any]]
+    fact: str = ""
+
+    def entry_type_for(self, origin_country_id: str) -> str:
+        """Return the entry authorization type citizens of origin_country_id need here."""
+        if origin_country_id == self.id:
+            return ENTRY_VISA_FREE
+        return self.relations.get(origin_country_id, ENTRY_VISA)
 
     def is_visa_free_for(self, origin_country_id: str) -> bool:
-        """Return True if citizens of origin_country_id can enter without a visa."""
-        if origin_country_id == self.id:
-            return True
-        return self.relations.get(origin_country_id, "visa_required") == "visa_free"
+        """Return True if citizens of origin_country_id need no visa, ETA or e-visa."""
+        return self.entry_type_for(origin_country_id) == ENTRY_VISA_FREE
+
+    def rule(self, doc_type: str) -> Dict[str, Any]:
+        """Return this country's override dict for doc_type (empty if none)."""
+        return self.doc_rules.get(doc_type, {})
 
 
 @dataclass(frozen=True)
@@ -56,6 +95,7 @@ class DocumentSpec:
     requires_stamp: bool
     target_country_specific: bool
     common_errors: Tuple[str, ...]
+    electronic: bool = False
 
 
 @dataclass

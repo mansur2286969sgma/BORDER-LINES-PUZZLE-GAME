@@ -2,67 +2,74 @@
   "levels": [
     {
       "id": 1,
-      "title": "First Trip",
-      "subtitle": "A Simple Border Crossing",
-      "intro_text": "Welcome to the Bureau of Mobility! You are traveling from Valdoria to Norwen for an urgent cheese-tasting symposium. Your passport is fresh and valid, and your bank reserve is plenty. You just need an Entry Visa for Norwen before departure day.",
-      "goal_text": "Obtain a Norwen Entry Visa and depart before Day 5.",
-      "traveler_name": "Clara Vance",
-      "origin": "valdoria",
-      "destination": "norwen",
+      "title": "First Stamp",
+      "subtitle": "South Korea and the K-ETA",
+      "intro_text": "Aigerim from Almaty has a ticket to a concert in Seoul. Good news: Kazakhstan citizens can visit South Korea without a visa for up to 30 days. Bad news: the airline will not let her board without a K-ETA, an online travel permit that must be approved before the flight.",
+      "goal_text": "Get a K-ETA for South Korea and depart by Day 3.",
+      "traveler_name": "Aigerim Nurlanova",
+      "origin": "kazakhstan",
+      "destination": "south_korea",
       "transit_countries": [],
       "start_day": 1,
-      "deadline_day": 5,
-      "start_budget": 150,
-      "declared_bank_balance": 300,
+      "deadline_day": 3,
+      "start_budget": 30,
+      "declared_bank_balance": 800,
       "initial_documents": [
         {
           "doc_type": "passport",
-          "owner_name": "Clara Vance",
-          "nationality": "valdoria",
+          "owner_name": "Aigerim Nurlanova",
+          "nationality": "kazakhstan",
           "target_country": "",
-          "issue_day": 1,
-          "expiry_day": 60,
+          "issue_day": -400,
+          "expiry_day": 1500,
           "stamped": true,
           "extra_data": {}
         }
       ],
       "available_actions": [
+        "apply_eta",
         "apply_visa",
-        "renew_passport",
+        "buy_insurance_basic",
         "wait_day",
         "travel"
       ],
       "hints": [
-        "Norwen requires a valid Passport (at least 30 days left on arrival) and a Norwen Entry Visa.",
-        "Your passport expires on Day 60, which is plenty! Click 'Apply for Entry Visa' in the Agency Panel, then press 'Depart Now'."
+        "Kazakhstan is visa-free for South Korea, so a visa is not needed. But visa-free visitors still need a K-ETA.",
+        "Apply for the K-ETA (1 day, $7), then depart."
       ],
       "star_thresholds": {
-        "three_stars": { "max_days_used": 2, "min_budget_left": 90 },
-        "two_stars": { "max_days_used": 4, "min_budget_left": 40 }
+        "three_stars": {
+          "max_days_used": 1,
+          "min_budget_left": 23
+        },
+        "two_stars": {
+          "max_days_used": 3,
+          "min_budget_left": 0
+        }
       }
     },
     {
       "id": 2,
       "title": "Fresh Ink",
-      "subtitle": "Mind the Expiration Date",
-      "intro_text": "You are heading to Norwen again, but look closely at your current passport: it expires on Day 20! Norwen border rules require your passport to remain valid for at least 30 days beyond your arrival date.",
-      "goal_text": "Renew your passport first, then secure a Norwen Entry Visa before Day 7.",
-      "traveler_name": "Arthur Pendelton",
-      "origin": "valdoria",
-      "destination": "norwen",
+      "subtitle": "Turkey's 150-Day Passport Rule",
+      "intro_text": "Dauren is flying from Astana to Istanbul. Kazakhstan citizens do not need a visa for Turkey. But look at his passport: it expires on Day 120. Turkey wants the passport to stay valid for 150 days after you arrive.",
+      "goal_text": "Make the passport valid long enough and depart to Turkey by Day 8.",
+      "traveler_name": "Dauren Seitkali",
+      "origin": "kazakhstan",
+      "destination": "turkey",
       "transit_countries": [],
       "start_day": 1,
-      "deadline_day": 7,
-      "start_budget": 160,
-      "declared_bank_balance": 350,
+      "deadline_day": 8,
+      "start_budget": 40,
+      "declared_bank_balance": 600,
       "initial_documents": [
         {
           "doc_type": "passport",
-          "owner_name": "Arthur Pendelton",
-          "nationality": "valdoria",
+          "owner_name": "Dauren Seitkali",
+          "nationality": "kazakhstan",
           "target_country": "",
-          "issue_day": -40,
-          "expiry_day": 20,
+          "issue_day": -3530,
+          "expiry_day": 120,
           "stamped": true,
           "extra_data": {}
         }
@@ -70,150 +77,293 @@
       "available_actions": [
         "renew_passport",
         "apply_visa",
-        "buy_insurance",
+        "buy_insurance_basic",
+        "book_hotel",
         "wait_day",
         "travel"
       ],
       "hints": [
-        "Norwen requires your passport to be valid for at least 30 days after arrival. An expiry of Day 20 will be rejected at the border!",
-        "Renew your Passport first (2 days, $45), then Apply for Entry Visa (2 days, $50), and Depart on Day 5."
+        "Day 120 is less than 150 days after any arrival date. Visa, hotel and insurance are not required for Turkey.",
+        "Renew the passport (5 days, $20) and depart right away."
       ],
       "star_thresholds": {
-        "three_stars": { "max_days_used": 4, "min_budget_left": 60 },
-        "two_stars": { "max_days_used": 6, "min_budget_left": 30 }
+        "three_stars": {
+          "max_days_used": 5,
+          "min_budget_left": 20
+        },
+        "two_stars": {
+          "max_days_used": 7,
+          "min_budget_left": 0
+        }
       }
     },
     {
       "id": 3,
-      "title": "Tight Schedule",
-      "subtitle": "Short-Validity Paperwork",
-      "intro_text": "You are traveling to Orlanda for a canal architecture expo. Orlanda requires a Passport (valid 20+ days beyond arrival), an Entry Visa, Travel Insurance, and a certified Bank Statement. Watch out: a Bank Statement in this jurisdiction is delicate and if you wait too long or waste days, you will miss the strict Day 7 deadline!",
-      "goal_text": "Gather all 4 required documents for Orlanda within 6 days and budget.",
-      "traveler_name": "Elena Rostova",
-      "origin": "valdoria",
-      "destination": "orlanda",
+      "title": "Paper Mountain",
+      "subtitle": "A Japanese Visa (Free of Charge)",
+      "intro_text": "Madina wants to see cherry blossoms in Tokyo. Kazakhstan citizens need a visa for Japan, but the visa fee is waived for them. The embassy still wants a full set of papers: application form, a recent bank statement (at least $1,500), a hotel booking and a flight booking.",
+      "goal_text": "Collect the papers, get the Japan visa and depart by Day 9.",
+      "traveler_name": "Madina Omarova",
+      "origin": "kazakhstan",
+      "destination": "japan",
       "transit_countries": [],
       "start_day": 1,
-      "deadline_day": 7,
-      "start_budget": 160,
-      "declared_bank_balance": 250,
+      "deadline_day": 9,
+      "start_budget": 40,
+      "declared_bank_balance": 2500,
       "initial_documents": [
         {
           "doc_type": "passport",
-          "owner_name": "Elena Rostova",
-          "nationality": "valdoria",
+          "owner_name": "Madina Omarova",
+          "nationality": "kazakhstan",
           "target_country": "",
-          "issue_day": -35,
-          "expiry_day": 18,
+          "issue_day": -900,
+          "expiry_day": 2700,
           "stamped": true,
           "extra_data": {}
         }
       ],
       "available_actions": [
-        "renew_passport",
-        "apply_visa",
+        "fill_visa_form",
         "get_bank_statement",
-        "buy_insurance",
+        "book_hotel",
+        "book_flight",
+        "get_employment_letter",
+        "buy_insurance_basic",
+        "apply_visa",
         "wait_day",
         "travel"
       ],
       "hints": [
-        "Your starting passport expires on Day 18, which is less than 20 days after any arrival day. You MUST renew your passport first!",
-        "Exact schedule: Renew Passport (2d, $45) -> Apply for Visa (2d, $45) -> Certify Bank Statement (1d, $20) -> Buy Travel Insurance (1d, $25). Total: 6 days (Day 7), $135 spent."
+        "Japan's embassy needs: visa form, bank statement, hotel booking and flight booking. No job certificate or insurance needed.",
+        "Form ($0, 0d), bank statement ($5, 1d), hotel ($10), flight ($15), then the visa (free, 5 days). You depart on Day 7."
       ],
       "star_thresholds": {
-        "three_stars": { "max_days_used": 6, "min_budget_left": 25 },
-        "two_stars": { "max_days_used": 6, "min_budget_left": 10 }
+        "three_stars": {
+          "max_days_used": 6,
+          "min_budget_left": 10
+        },
+        "two_stars": {
+          "max_days_used": 8,
+          "min_budget_left": 0
+        }
       }
     },
     {
       "id": 4,
-      "title": "Paper Trail",
-      "subtitle": "Prerequisites & Tight Budget",
-      "intro_text": "Keshmar's solar summit awaits! Keshmar will not even accept a Visa application unless you ALREADY hold an official Invitation Letter. On top of that, border health authorities demand a Vaccination Certificate and Travel Insurance, and your budget of $145 leaves zero room for unnecessary paperwork.",
-      "goal_text": "Obtain an Invitation Letter, then a Keshmar Visa, plus Vaccination & Insurance before Day 8.",
-      "traveler_name": "Marcus Sterling",
-      "origin": "valdoria",
-      "destination": "keshmar",
+      "title": "Schengen Rules",
+      "subtitle": "Biometrics, Insurance and EUR 30,000",
+      "intro_text": "Arman is visiting Berlin. Germany is in the Schengen Area, so he needs a Schengen visa. At the visa centre he must give fingerprints and show: the visa form, a hotel booking, a flight booking, a bank statement and travel insurance with at least EUR 30,000 coverage. Careful: the budget is tight.",
+      "goal_text": "Get a Schengen visa and depart to Germany by Day 10. Keep the insurance with you at the border.",
+      "traveler_name": "Arman Bekov",
+      "origin": "kazakhstan",
+      "destination": "germany",
       "transit_countries": [],
       "start_day": 1,
-      "deadline_day": 8,
-      "start_budget": 145,
-      "declared_bank_balance": 300,
+      "deadline_day": 10,
+      "start_budget": 195,
+      "declared_bank_balance": 1800,
       "initial_documents": [
         {
           "doc_type": "passport",
-          "owner_name": "Marcus Sterling",
-          "nationality": "valdoria",
+          "owner_name": "Arman Bekov",
+          "nationality": "kazakhstan",
           "target_country": "",
-          "issue_day": 1,
-          "expiry_day": 60,
+          "issue_day": -700,
+          "expiry_day": 2900,
           "stamped": true,
           "extra_data": {}
         }
       ],
       "available_actions": [
-        "request_invitation",
-        "apply_visa",
-        "get_vaccination",
-        "buy_insurance",
+        "fill_visa_form",
+        "buy_insurance_basic",
+        "buy_insurance_full",
+        "book_hotel",
+        "book_flight",
         "get_bank_statement",
+        "book_interview",
+        "apply_visa",
         "wait_day",
         "travel"
       ],
       "hints": [
-        "Do NOT buy a Bank Statement—Keshmar checks your reserve balance automatically without requiring the paper certificate, and your $145 budget needs every coin!",
-        "Order: Request Invitation Letter (2d, $30) -> Apply for Keshmar Visa (3d, $60) -> Get Vaccination Cert (1d, $25) -> Buy Travel Insurance (1d, $25). Total: 7 days, $140."
+        "The cheap EUR 10k insurance will be refused. Schengen needs at least EUR 30,000. There is no money to buy insurance twice.",
+        "Form, Full insurance ($20), hotel ($10), flight ($15), bank statement ($5, 1d), biometrics ($35, 2d), visa ($105, 5d). Depart on Day 9."
       ],
       "star_thresholds": {
-        "three_stars": { "max_days_used": 7, "min_budget_left": 5 },
-        "two_stars": { "max_days_used": 7, "min_budget_left": 0 }
+        "three_stars": {
+          "max_days_used": 8,
+          "min_budget_left": 5
+        },
+        "two_stars": {
+          "max_days_used": 10,
+          "min_budget_left": 0
+        }
       }
     },
     {
       "id": 5,
-      "title": "Grand Route",
-      "subtitle": "Multi-Country Corridor Crossing",
-      "intro_text": "The ultimate bureaucratic gauntlet: traveling from Valdoria to the archipelago of Sunmere via the highland rail hub of Tavik. Because your train routes through Tavik, you need a Transit Permit for Tavik in addition to Sunmere's full entry dossier (Passport valid 30+ days, Invitation Letter, Sunmere Visa, Vaccination Certificate, Travel Insurance, and Bank Statement).",
-      "goal_text": "Assemble the complete Sunmere entry packet plus a Tavik Transit Permit before Day 10.",
-      "traveler_name": "Sonia Lindqvist",
-      "origin": "valdoria",
-      "destination": "sunmere",
-      "transit_countries": ["tavik"],
+      "title": "Land of Interviews",
+      "subtitle": "DS-160, Interview, B1/B2",
+      "intro_text": "Askar has a conference in New York. Kazakhstan is not in the US Visa Waiver Program, so an ESTA will not work. He needs a B1/B2 visa: DS-160 form, then an interview at the embassy. To pass the interview he must show a bank statement and a job certificate. Also check the passport: the USA wants 6 months of validity.",
+      "goal_text": "Get a US B1/B2 visa (and a passport that is valid long enough). Depart by Day 19.",
+      "traveler_name": "Askar Zhunusov",
+      "origin": "kazakhstan",
+      "destination": "usa",
+      "transit_countries": [],
       "start_day": 1,
-      "deadline_day": 10,
-      "start_budget": 185,
-      "declared_bank_balance": 280,
+      "deadline_day": 19,
+      "start_budget": 215,
+      "declared_bank_balance": 3000,
       "initial_documents": [
         {
           "doc_type": "passport",
-          "owner_name": "Sonia Lindqvist",
-          "nationality": "valdoria",
+          "owner_name": "Askar Zhunusov",
+          "nationality": "kazakhstan",
           "target_country": "",
-          "issue_day": 1,
-          "expiry_day": 55,
+          "issue_day": -3490,
+          "expiry_day": 160,
           "stamped": true,
           "extra_data": {}
         }
       ],
       "available_actions": [
-        "request_invitation",
-        "apply_visa",
-        "get_transit_permit",
-        "get_vaccination",
-        "buy_insurance",
-        "get_bank_statement",
+        "apply_eta",
         "renew_passport",
+        "fill_visa_form",
+        "get_bank_statement",
+        "get_employment_letter",
+        "book_interview",
+        "apply_visa",
+        "book_hotel",
+        "buy_insurance_basic",
         "wait_day",
         "travel"
       ],
       "hints": [
-        "Your passport expires on Day 55, which is more than 30 days after Day 10—do NOT waste time or money renewing it!",
-        "Get Invitation Letter ($30, 2d) -> Sunmere Visa ($50, 2d) -> Transit Permit for Tavik ($30, 1d) -> Vaccination ($25, 1d) -> Travel Insurance ($25, 1d) -> Bank Statement ($20, 1d). Total: 8 days (Day 9), $180."
+        "ESTA is only for Visa Waiver countries. The passport expires on Day 160: that is less than 180 days after arrival.",
+        "Renew passport (5d), DS-160, bank statement (1d), job certificate (1d), interview (7d), visa ($185, 3d). Depart on Day 18."
       ],
       "star_thresholds": {
-        "three_stars": { "max_days_used": 8, "min_budget_left": 5 },
-        "two_stars": { "max_days_used": 9, "min_budget_left": 0 }
+        "three_stars": {
+          "max_days_used": 17,
+          "min_budget_left": 5
+        },
+        "two_stars": {
+          "max_days_used": 19,
+          "min_budget_left": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Via America",
+      "subtitle": "No Airside Transit in the USA",
+      "intro_text": "Haruto from Tokyo flies to London with a connection in New York. Japanese citizens do not need visas for the USA or the UK. But the USA has no airside transit: even if you only change planes, you must have an ESTA. And the UK wants a UK ETA from Japanese visitors.",
+      "goal_text": "Get the right travel permits for the transit country AND the destination. Depart by Day 5.",
+      "traveler_name": "Haruto Sato",
+      "origin": "japan",
+      "destination": "uk",
+      "transit_countries": [
+        "usa"
+      ],
+      "start_day": 1,
+      "deadline_day": 5,
+      "start_budget": 80,
+      "declared_bank_balance": 4000,
+      "initial_documents": [
+        {
+          "doc_type": "passport",
+          "owner_name": "Haruto Sato",
+          "nationality": "japan",
+          "target_country": "",
+          "issue_day": -1000,
+          "expiry_day": 2600,
+          "stamped": true,
+          "extra_data": {}
+        }
+      ],
+      "available_actions": [
+        "apply_eta:usa",
+        "apply_visa:usa",
+        "apply_eta:uk",
+        "apply_visa:uk",
+        "buy_insurance_basic",
+        "book_hotel:uk",
+        "wait_day",
+        "travel"
+      ],
+      "hints": [
+        "Japan is a Visa Waiver country: ESTA for the USA, UK ETA for Britain. Visas are not needed.",
+        "ESTA ($40, 1 day) + UK ETA ($27, 3 days). Depart on Day 5."
+      ],
+      "star_thresholds": {
+        "three_stars": {
+          "max_days_used": 4,
+          "min_budget_left": 13
+        },
+        "two_stars": {
+          "max_days_used": 6,
+          "min_budget_left": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Grand Tour",
+      "subtitle": "Paris via Istanbul",
+      "intro_text": "Zhanna is flying from Almaty to Paris with a stop in Istanbul. The Istanbul stop is airside, and Kazakhstan citizens are visa-free in Turkey anyway, so the transit needs nothing. France is a different story: a full Schengen visa package. And her passport expires on Day 80, while Schengen wants 90 days of validity after arrival.",
+      "goal_text": "Fix the passport, get a Schengen visa and depart to France by Day 15.",
+      "traveler_name": "Zhanna Karimova",
+      "origin": "kazakhstan",
+      "destination": "france",
+      "transit_countries": [
+        "turkey"
+      ],
+      "start_day": 1,
+      "deadline_day": 15,
+      "start_budget": 215,
+      "declared_bank_balance": 1600,
+      "initial_documents": [
+        {
+          "doc_type": "passport",
+          "owner_name": "Zhanna Karimova",
+          "nationality": "kazakhstan",
+          "target_country": "",
+          "issue_day": -3570,
+          "expiry_day": 80,
+          "stamped": true,
+          "extra_data": {}
+        }
+      ],
+      "available_actions": [
+        "renew_passport",
+        "apply_visa:turkey",
+        "fill_visa_form",
+        "buy_insurance_basic",
+        "buy_insurance_full",
+        "book_hotel",
+        "book_flight",
+        "get_bank_statement",
+        "book_interview",
+        "apply_visa",
+        "wait_day",
+        "travel"
+      ],
+      "hints": [
+        "Turkey transit needs no papers. Renew the passport first, and buy the EUR 30k insurance, not the basic one.",
+        "Renew (5d, $20), form, full insurance, hotel, flight, bank (1d), biometrics (2d, $35), visa (5d, $105). Depart on Day 14 with $5 left."
+      ],
+      "star_thresholds": {
+        "three_stars": {
+          "max_days_used": 13,
+          "min_budget_left": 5
+        },
+        "two_stars": {
+          "max_days_used": 15,
+          "min_budget_left": 0
+        }
       }
     }
   ]

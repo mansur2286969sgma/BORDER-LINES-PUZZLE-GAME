@@ -59,22 +59,22 @@ class MainMenuScreen(BaseScreen):
                 "TRAVELER CAMPAIGN",
                 on_click=self._on_traveler,
                 bg_color=COLOR_ACCENT_BLUE,
-                subtitle=f"Plan Visas & Routes ({t_done}/5 Completed • {t_stars}★)",
-                tooltip="Collect passports, visas, and permits under tight deadlines and budgets.",
+                subtitle=f"Plan Visas & Routes ({t_done}/{len(self.app.db.traveler_levels)} done • {t_stars}★)",
+                tooltip="Get the right passport, visa, ETA and papers for real countries before the deadline.",
             )
         )
 
         consul_unlocked = self.app.progress.is_consul_campaign_unlocked()
         c_stars = sum(self.app.progress.consul_stars.values())
         consul_sub = (
-            f"Inspect Applicants at the Desk ({c_stars}/15★)"
+            f"Inspect Applicants at the Desk ({c_stars}/{3 * len(self.app.db.consul_shifts)}★)"
             if consul_unlocked
             else f"Locked — Complete {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler levels to unlock"
         )
         self.buttons.append(
             Button(
                 pygame.Rect(cx - btn_w // 2, start_y + gap, btn_w, btn_h),
-                "CONSUL CAMPAIGN" if consul_unlocked else "CONSUL CAMPAIGN (LOCKED)",
+                "BORDER OFFICER CAMPAIGN" if consul_unlocked else "BORDER OFFICER (LOCKED)",
                 on_click=self._on_consul,
                 bg_color=COLOR_ACCENT_TEAL,
                 subtitle=consul_sub,
@@ -170,16 +170,17 @@ class MainMenuScreen(BaseScreen):
         s_surf = f_sub.render(GAME_SUBTITLE, True, COLOR_TEXT_MUTED)
         surface.blit(s_surf, (SCREEN_WIDTH // 2 - s_surf.get_width() // 2, 108))
 
-        # Draw the 6 fictional country flags in a row inside the banner
+        # Draw the real country flags in a row inside the banner
         countries = list(self.app.db.countries.values())
-        total_w = len(countries) * 116
+        step = 72
+        total_w = len(countries) * step
         start_x = SCREEN_WIDTH // 2 - total_w // 2
         f_c = self.app.fonts.get(12, bold=True)
         for idx, cspec in enumerate(countries):
-            fx = start_x + idx * 116 + 18
+            fx = start_x + idx * step + 14
             f_rect = pygame.Rect(fx, 145, 44, 28)
             draw_flag(surface, f_rect, cspec.flag)
-            n_surf = f_c.render(cspec.name, True, COLOR_TEXT_MAIN)
+            n_surf = f_c.render(cspec.short_code, True, COLOR_TEXT_MAIN)
             surface.blit(n_surf, (f_rect.centerx - n_surf.get_width() // 2, f_rect.bottom + 5))
 
         # Draw buttons
@@ -194,7 +195,8 @@ class MainMenuScreen(BaseScreen):
         mute_state = "MUTED" if self.app.progress.settings.muted else "ON"
         foot_txt = (
             f"Shortcuts: [M] Audio: {mute_state}  •  [F11] Fullscreen  •  "
-            f"Shared Data-Driven Rules Engine (6 Countries, 7 Document Types)"
+            f"{len(self.app.db.countries)} real countries  •  {len(self.app.db.documents)} document types  •  "
+            f"rules simplified, checked Dec 2026"
         )
         foot_surf = f_foot.render(foot_txt, True, COLOR_TEXT_MUTED)
         surface.blit(foot_surf, (SCREEN_WIDTH // 2 - foot_surf.get_width() // 2, SCREEN_HEIGHT - 32))

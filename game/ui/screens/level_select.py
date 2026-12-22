@@ -57,7 +57,7 @@ class LevelSelectScreen(BaseScreen):
             else self.app.db.consul_shifts
         )
         start_y = 105
-        row_h = 112
+        row_h = self._row_h(len(items))
 
         for idx, item in enumerate(items):
             y = start_y + idx * row_h
@@ -80,13 +80,18 @@ class LevelSelectScreen(BaseScreen):
             level_id = item.id
             self.play_buttons.append(
                 Button(
-                    pygame.Rect(SCREEN_WIDTH - 230, y + 26, 150, 48),
+                    pygame.Rect(SCREEN_WIDTH - 230, y + (row_h - 10 - 44) // 2, 150, 44),
                     btn_label,
                     on_click=lambda lid=level_id: self._on_start_item(lid),
                     bg_color=btn_color,
                     enabled=unlocked,
                 )
             )
+
+    @staticmethod
+    def _row_h(count: int) -> int:
+        """Row height that fits every level/shift card on one screen."""
+        return max(80, min(112, (SCREEN_HEIGHT - 115) // max(1, count)))
 
     def _on_back(self) -> None:
         self.app.audio.play("click")
@@ -138,17 +143,19 @@ class LevelSelectScreen(BaseScreen):
             else self.app.db.consul_shifts
         )
         start_y = 105
-        row_h = 112
+        row_h = self._row_h(len(items))
+        compact = row_h < 100
 
         for idx, item in enumerate(items):
             y = start_y + idx * row_h
-            card_rect = pygame.Rect(40, y, SCREEN_WIDTH - 80, 98)
+            card_rect = pygame.Rect(40, y, SCREEN_WIDTH - 80, row_h - 10)
             if self.campaign_mode == "traveler":
                 unlocked = self.app.progress.is_traveler_level_unlocked(item.id)
                 stars = self.app.progress.traveler_stars.get(item.id, 0)
                 dest_country = self.app.db.countries[item.destination]
                 meta_text = (
-                    f"Route: {self.app.db.countries[item.origin].name} → {dest_country.name}   |   "
+                    f"Route: {self.app.db.countries[item.origin].name} → "
+                    f"{''.join(self.app.db.countries[t].name + ' → ' for t in item.transit_countries)}{dest_country.name}   |   "
                     f"Budget: ${item.start_budget}   |   Deadline: Day {item.deadline_day}"
                 )
                 desc_text = item.goal_text
@@ -172,14 +179,14 @@ class LevelSelectScreen(BaseScreen):
             panel.draw(surface, self.app.fonts)
 
             # Destination flag
-            flag_rect = pygame.Rect(card_rect.x + 18, card_rect.y + 18, 54, 36)
+            flag_rect = pygame.Rect(card_rect.x + 18, card_rect.y + (10 if compact else 18), 54, 36)
             draw_flag(surface, flag_rect, dest_country.flag)
 
             # Stars below flag
             for s_idx in range(3):
                 draw_star(
                     surface,
-                    (flag_rect.x + 9 + s_idx * 18, flag_rect.bottom + 18),
+                    (flag_rect.x + 9 + s_idx * 18, flag_rect.bottom + (13 if compact else 18)),
                     7,
                     filled=(s_idx < stars),
                 )
@@ -192,17 +199,17 @@ class LevelSelectScreen(BaseScreen):
             )
             t_col = COLOR_TEXT_MAIN if unlocked else COLOR_TEXT_MUTED
             t_surf = f_title.render(title_str, True, t_col)
-            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + 14))
+            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + (8 if compact else 14)))
 
             m_surf = f_sub.render(meta_text, True, COLOR_ACCENT_GOLD if unlocked else COLOR_TEXT_MUTED)
-            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + 42))
+            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + (34 if compact else 42)))
 
             draw_text_wrapped(
                 surface,
                 desc_text,
                 f_body,
                 COLOR_TEXT_MUTED,
-                pygame.Rect(card_rect.x + 92, card_rect.y + 66, card_rect.width - 320, 26),
+                pygame.Rect(card_rect.x + 92, card_rect.y + (54 if compact else 66), card_rect.width - 320, 22),
             )
 
             self.play_buttons[idx].draw(surface, self.app.fonts)

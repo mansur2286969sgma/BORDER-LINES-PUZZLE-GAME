@@ -6,7 +6,7 @@ Color = Tuple[int, int, int]
 
 # Window & display settings
 GAME_TITLE: str = "BORDER LINES"
-GAME_SUBTITLE: str = "A Bureaucratic Logic Puzzle of Visas & Borders"
+GAME_SUBTITLE: str = "Real Visa Rules. Real Borders. Real Paperwork."
 SCREEN_WIDTH: int = 1280
 SCREEN_HEIGHT: int = 720
 FPS: int = 60
@@ -54,11 +54,15 @@ COLOR_SHADOW: Color = (12, 16, 23)
 DOC_HEADER_COLORS: Dict[str, Color] = {
     "passport": (44, 82, 130),
     "visa": (155, 44, 44),
-    "invitation_letter": (116, 66, 168),
+    "eta": (43, 108, 176),
+    "e_visa": (128, 90, 213),
+    "visa_form": (90, 103, 128),
+    "interview": (116, 66, 168),
     "bank_statement": (47, 133, 90),
-    "vaccination_certificate": (214, 158, 46),
+    "employment_letter": (151, 90, 22),
     "travel_insurance": (49, 151, 149),
-    "transit_permit": (192, 86, 33),
+    "hotel_booking": (192, 86, 33),
+    "flight_booking": (214, 158, 46),
 }
 
 # Canonical denial reason codes used in the Rules Engine and Consul Campaign
@@ -70,6 +74,8 @@ REASON_WRONG_NAME: str = "wrong_name"
 REASON_WRONG_COUNTRY: str = "wrong_country"
 REASON_MISSING_STAMP: str = "missing_stamp"
 REASON_INSUFFICIENT_FUNDS: str = "insufficient_funds"
+REASON_INSUFFICIENT_COVERAGE: str = "insufficient_coverage"
+REASON_WRONG_AUTH: str = "wrong_auth"
 REASON_MISSING_PREREQUISITE: str = "missing_prerequisite"
 REASON_DEADLINE_PASSED: str = "deadline_passed"
 REASON_OVER_BUDGET: str = "over_budget"
@@ -78,10 +84,12 @@ DENIAL_REASON_LABELS: Dict[str, str] = {
     REASON_EXPIRED: "Document Expired",
     REASON_INSUFFICIENT_VALIDITY: "Passport Validity Too Short",
     REASON_WRONG_NAME: "Name Mismatch / Forgery",
-    REASON_WRONG_COUNTRY: "Wrong Destination / Target Country",
+    REASON_WRONG_COUNTRY: "Issued for the Wrong Country",
     REASON_MISSING_STAMP: "Missing Official Stamp",
     REASON_INSUFFICIENT_FUNDS: "Insufficient Bank Balance",
-    REASON_MISSING_PREREQUISITE: "Missing Visa Prerequisite (Invitation)",
+    REASON_INSUFFICIENT_COVERAGE: "Insurance Coverage Too Low",
+    REASON_WRONG_AUTH: "Wrong Authorization Type (e.g. ESTA instead of Visa)",
+    REASON_MISSING_PREREQUISITE: "Missing Visa Prerequisite",
     REASON_MISSING_DOC: "Missing Required Document",
 }
 
