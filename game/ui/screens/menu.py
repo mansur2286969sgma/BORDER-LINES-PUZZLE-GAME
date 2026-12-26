@@ -75,7 +75,7 @@ class MainMenuScreen(BaseScreen):
                 "ON THE RUN",
                 on_click=self._on_fugitive,
                 bg_color=COLOR_DANGER_DARK,
-                subtitle="Strategy: find proof, stay free (prototype)",
+                subtitle="Strategy: find proof, stay free",
                 tooltip="Clear your name before the hearing. Every run is different.",
             )
         )

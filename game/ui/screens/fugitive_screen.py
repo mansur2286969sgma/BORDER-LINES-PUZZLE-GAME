@@ -342,6 +342,8 @@ class FugitiveScreen(BaseScreen):
             surface.blit(font.render(fit_text(text, font, info.width - 24), True, color), (info.x + 12, info.y + 8 + idx * 24))
 
     def _entry_text(self, session: FugitiveSession) -> str:
+        if self.target == session.location:
+            return "You are here."
         if self.target == session.home:
             return "Entry: this is your home."
         if not session.crosses_border(self.target):

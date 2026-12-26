@@ -472,7 +472,7 @@
   "The passport is valid long enough.": "Срока паспорта хватает.",
   "The round stamp is there.": "Круглая печать на месте.",
   "ON THE RUN": "В БЕГАХ",
-  "Strategy: find proof, stay free (prototype)": "Стратегия: найди улики и не попадись (проба)",
+  "Strategy: find proof, stay free": "Стратегия: найди улики и не попадись",
   "Clear your name before the hearing. Every run is different.": "Очисти своё имя до суда. Каждая партия другая.",
   "YOU ARE HERE": "ВЫ ЗДЕСЬ",
   "DAY {n1} / Hearing D{n2}": "ДЕНЬ {n1} / Суд Д{n2}",
@@ -571,7 +571,8 @@
   "The auditors warned the board. Nobody listened.": "Аудиторы предупреждали. Никто не слушал.",
   "The original contract": "Оригинал договора",
   "Your signature on it is a forgery.": "Твоя подпись на нём подделана.",
-  "Menu [Esc]": "Меню [Esc]"
+  "Menu [Esc]": "Меню [Esc]",
+  "You are here.": "Ты здесь."
  },
  "forms": {
   "gen": {
