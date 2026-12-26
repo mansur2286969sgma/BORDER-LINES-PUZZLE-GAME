@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
@@ -14,11 +15,12 @@ from game.constants import (
     COLOR_BORDER,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
+    COLOR_TEXT_TEAL,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.core.models import DocumentInstance, PortraitSpec
-from game.ui.drawing import draw_flag, draw_official_seal, draw_star
+from game.ui.drawing import draw_backdrop, draw_flag, draw_official_seal, draw_star
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, DocumentCard, Panel
@@ -54,7 +56,7 @@ class HowToPlayScreen(BaseScreen):
             skin_color=(242, 211, 188),
             hair_color=(112, 74, 46),
             shirt_color=(59, 105, 152),
-            hair_style=0,
+            hair_style=2,
             has_glasses=True,
             has_mustache=False,
             eye_style=0,
@@ -84,12 +86,12 @@ class HowToPlayScreen(BaseScreen):
         """Update button hover state."""
         self.back_button.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the 3 illustrated guide columns."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
         self.back_button.draw(surface, self.app.fonts)
 
-        f_hdr = self.app.fonts.get(30, bold=True)
+        f_hdr = self.app.fonts.get(28, serif=True)
         f_sec = self.app.fonts.get(18, bold=True)
         f_body = self.app.fonts.get(14)
         f_mono = self.app.fonts.get(12, bold=True, mono=True)
@@ -129,7 +131,7 @@ class HowToPlayScreen(BaseScreen):
         col2.draw(surface, self.app.fonts)
 
         c_points = [
-            "• UNLOCK: Complete the first 3 Traveler levels (or run with --unlock-all) to unlock the Consular Desk.",
+            "• UNLOCK: Complete the first 3 Traveler levels (or run with --unlock-all) to unlock the border desk.",
             "• RULEBOOK [Tab]: Today's date, the passport buffer, and who needs a visa, an ETA (ESTA / UK ETA) or nothing.",
             "• SCHENGEN: A visa from France, Italy, Spain or Germany is valid in all of them. An ESTA is never a visa!",
             "• FLAG DISCREPANCIES: Click suspicious fields on paper cards (holder name, expiry date, destination country, bank balance, or missing seal) to highlight them.",
@@ -143,7 +145,7 @@ class HowToPlayScreen(BaseScreen):
                 pt,
                 f_body,
                 COLOR_TEXT_MAIN,
-                pygame.Rect(464, y, 348, 120),
+                pygame.Rect(464, y, 348, 170),
                 line_spacing=4,
             )
             y += 10
@@ -171,10 +173,10 @@ class HowToPlayScreen(BaseScreen):
 
         # Keyboard shortcuts box
         kb_box = pygame.Rect(874, 445, 352, 215)
-        pygame.draw.rect(surface, COLOR_BG_DARK, kb_box, border_radius=8)
-        pygame.draw.rect(surface, COLOR_BORDER, kb_box, width=1, border_radius=8)
+        gfx.rect(surface, COLOR_BG_DARK, kb_box, border_radius=8)
+        gfx.rect(surface, COLOR_BORDER, kb_box, width=1, border_radius=8)
 
-        kb_hdr = f_sec.render("KEYBOARD SHORTCUTS", True, COLOR_ACCENT_TEAL)
+        kb_hdr = f_sec.render("KEYBOARD SHORTCUTS", True, COLOR_TEXT_TEAL)
         surface.blit(kb_hdr, (kb_box.x + 16, kb_box.y + 12))
 
         shortcuts = [
@@ -182,8 +184,9 @@ class HowToPlayScreen(BaseScreen):
             ("Esc", "Pause Menu / Back"),
             ("R", "Instant Restart Level / Shift"),
             ("H", "Reveal Hint (Traveler Mode)"),
-            ("Tab", "Toggle Consular Rulebook"),
+            ("Tab", "Toggle Rulebook"),
             ("M", "Mute / Unmute Audio"),
+            ("L", "Language: English / Russian"),
             ("F11", "Toggle Fullscreen"),
         ]
         sy = kb_box.y + 44
@@ -192,4 +195,4 @@ class HowToPlayScreen(BaseScreen):
             ds = f_body.render(desc_str, True, COLOR_TEXT_MAIN)
             surface.blit(ks, (kb_box.x + 16, sy))
             surface.blit(ds, (kb_box.x + 122, sy - 1))
-            sy += 23
+            sy += 20

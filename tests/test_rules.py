@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+import json
 import unittest
 
 from game.campaigns.consul import ConsulSession
@@ -23,6 +24,7 @@ from game.core.generator import ApplicantGenerator
 from game.core.loader import DataLoadError, load_countries, load_game_database
 from game.core.models import DocumentInstance, TravelerState
 from game.core.rules import RuleEngine
+from game import i18n
 
 
 def make_state(name, origin, destination, docs, day=10, transit=None):
@@ -226,6 +228,84 @@ class TestBorderLinesCore(unittest.TestCase):
                 self.assertTrue(outcome.correct, outcome.feedback_details)
             self.assertTrue(session.won)
             self.assertEqual(session.stars_earned, 3)
+
+
+class TestTranslation(unittest.TestCase):
+    """English source texts and their Russian translation."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+        i18n.load_translations(cls.data_dir)
+
+    def setUp(self) -> None:
+        i18n.set_language("ru")
+
+    def tearDown(self) -> None:
+        i18n.set_language("en")
+
+    def _texts(self, name: str, root: str):
+        """All human-readable strings of a data file."""
+        with open(os.path.join(self.data_dir, name), encoding="utf-8") as f:
+            items = json.load(f)[root]
+        keys = {
+            "name", "capital", "fact", "issuer", "title", "subtitle", "intro_text", "goal_text",
+            "hints", "active_rules_summary", "announcement",
+        }
+        if root == "documents":
+            keys.add("description")
+
+        def walk(node, key=""):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    yield from walk(v, k)
+            elif isinstance(node, list):
+                for v in node:
+                    yield from walk(v, key)
+            elif isinstance(node, str) and node and key in keys:
+                yield node
+
+        return set(walk(items))
+
+    def test_all_game_data_is_translated(self) -> None:
+        for name, root in (
+            ("countries.json", "countries"),
+            ("documents.json", "documents"),
+            ("traveler_levels.json", "levels"),
+            ("consul_shifts.json", "shifts"),
+        ):
+            for text in self._texts(name, root):
+                self.assertIsNotNone(i18n.translate_ru(text), f"{name}: no Russian text for {text!r}")
+
+    def test_placeholders_match(self) -> None:
+        with open(os.path.join(self.data_dir, "lang", "ru.json"), encoding="utf-8") as f:
+            texts = json.load(f)["texts"]
+        for src, dst in texts.items():
+            names = [{m[0] for m in i18n._PLACEHOLDER.findall(t)} for t in (src, dst)]
+            self.assertEqual(names[0], names[1], src)
+
+    def test_grammar_case_and_nesting(self) -> None:
+        self.assertEqual(i18n.tr("DEPART TO FRANCE"), "ВЫЛЕТ ВО ФРАНЦИЮ")
+        self.assertEqual(
+            i18n.tr("Not needed: Kazakhstan citizens enter Turkey visa-free."),
+            "Не нужно: граждане Казахстана едут в Турцию без визы.",
+        )
+        self.assertEqual(i18n.tr("Aigerim Nurlanova"), "Aigerim Nurlanova")
+        i18n.set_language("en")
+        self.assertEqual(i18n.tr("DEPART TO FRANCE"), "DEPART TO FRANCE")
+
+    def test_rule_messages_are_translated(self) -> None:
+        """Every reason a border officer can see has a Russian text."""
+        db = load_game_database(self.data_dir)
+        engine = RuleEngine(db.countries, db.documents)
+        for shift in db.consul_shifts:
+            for seed in range(25):
+                for case in ApplicantGenerator(engine).generate_shift_queue(shift, seed_override=seed):
+                    val = engine.validate(
+                        case.to_traveler_state(), shift.destination, shift.current_day, shift.active_documents
+                    )
+                    for text in [*val.reasons, case.dialogue]:
+                        self.assertIsNotNone(i18n.translate_ru(text), text)
 
 
 if __name__ == "__main__":

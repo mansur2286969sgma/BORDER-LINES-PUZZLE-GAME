@@ -4,16 +4,12 @@ from typing import List, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
-    COLOR_ACCENT_PURPLE,
     COLOR_ACCENT_TEAL,
-    COLOR_BG_DARK,
-    COLOR_BG_MAIN,
-    COLOR_BG_PANEL,
-    COLOR_BORDER,
-    COLOR_DANGER_DARK,
+    COLOR_BG_PANEL_ALT,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
     CONSUL_UNLOCK_TRAVELER_LEVELS,
@@ -22,16 +18,23 @@ from game.constants import (
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
-from game.ui.drawing import draw_flag, draw_star
+from game.ui.drawing import (
+    draw_backdrop,
+    draw_boarding_pass,
+    draw_flag,
+    draw_land,
+    draw_passport_cover,
+)
 from game.ui.screens import BaseScreen
-from game.ui.widgets import Button, Panel, Tooltip
+from game.ui.theme import draw_text_wrapped
+from game.ui.widgets import Button, Tooltip
 
 if TYPE_CHECKING:
     from game.app import Game
 
 
 class MainMenuScreen(BaseScreen):
-    """Title screen offering Traveler Campaign, Consul Campaign, How to Play, Settings, and Quit."""
+    """Title screen: Traveler and Border Officer campaigns, How to Play, Settings, and Quit."""
 
     def __init__(self, app: "Game") -> None:
         super().__init__(app)
@@ -45,11 +48,11 @@ class MainMenuScreen(BaseScreen):
 
     def _build_buttons(self) -> None:
         self.buttons.clear()
-        cx = SCREEN_WIDTH // 2
-        btn_w = 380
-        btn_h = 56
-        start_y = 265
-        gap = 68
+        cx = 290
+        btn_w = 400
+        btn_h = 60
+        start_y = 270
+        gap = 72
 
         t_done = self.app.progress.completed_traveler_count()
         t_stars = sum(self.app.progress.traveler_stars.values())
@@ -59,7 +62,7 @@ class MainMenuScreen(BaseScreen):
                 "TRAVELER CAMPAIGN",
                 on_click=self._on_traveler,
                 bg_color=COLOR_ACCENT_BLUE,
-                subtitle=f"Plan Visas & Routes ({t_done}/{len(self.app.db.traveler_levels)} done • {t_stars}★)",
+                subtitle=f"Plan Visas & Routes ({t_done}/{len(self.app.db.traveler_levels)} done, stars: {t_stars})",
                 tooltip="Get the right passport, visa, ETA and papers for real countries before the deadline.",
             )
         )
@@ -67,7 +70,7 @@ class MainMenuScreen(BaseScreen):
         consul_unlocked = self.app.progress.is_consul_campaign_unlocked()
         c_stars = sum(self.app.progress.consul_stars.values())
         consul_sub = (
-            f"Inspect Applicants at the Desk ({c_stars}/{3 * len(self.app.db.consul_shifts)}★)"
+            f"Inspect Applicants at the Desk (stars: {c_stars}/{3 * len(self.app.db.consul_shifts)})"
             if consul_unlocked
             else f"Locked — Complete {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler levels to unlock"
         )
@@ -80,7 +83,7 @@ class MainMenuScreen(BaseScreen):
                 subtitle=consul_sub,
                 enabled=consul_unlocked,
                 tooltip=(
-                    "Act as a Consular Officer checking documents against the rulebook."
+                    "Act as a border officer checking documents against the rulebook."
                     if consul_unlocked
                     else f"Complete the first {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler Campaign levels to unlock!"
                 ),
@@ -89,32 +92,46 @@ class MainMenuScreen(BaseScreen):
 
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2, btn_w, 48),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 2, btn_w, 46),
                 "HOW TO PLAY",
                 on_click=self._on_howto,
-                bg_color=COLOR_ACCENT_PURPLE,
-                tooltip="Learn the rules of border control, document prerequisites, and consul inspection.",
+                bg_color=COLOR_BG_PANEL_ALT,
+                tooltip="Learn the rules of border control, document prerequisites, and document inspection.",
             )
         )
 
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 60, btn_w, 48),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 58, btn_w, 46),
                 "SETTINGS",
                 on_click=self._on_settings,
-                bg_color=COLOR_BG_PANEL,
+                bg_color=COLOR_BG_PANEL_ALT,
                 tooltip="Adjust audio volume, mute (M), fullscreen (F11), or UI scale.",
             )
         )
 
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 120, btn_w, 48),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 116, btn_w, 46),
                 "QUIT GAME",
                 on_click=self._on_quit,
-                bg_color=COLOR_DANGER_DARK,
+                bg_color=COLOR_BG_PANEL_ALT,
             )
         )
+
+        self.buttons.append(
+            Button(
+                pygame.Rect(SCREEN_WIDTH - 156, 32, 132, 44),
+                "RU / EN  [L]",
+                on_click=self._on_language,
+                bg_color=COLOR_ACCENT_TEAL,
+                tooltip="Switch the game language: English / Russian.",
+            )
+        )
+
+    def _on_language(self) -> None:
+        self.app.audio.play("click")
+        self.app.toggle_language()
 
     def _on_traveler(self) -> None:
         self.app.audio.play("click")
@@ -147,63 +164,53 @@ class MainMenuScreen(BaseScreen):
         for b in self.buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
-        """Render background, flags banner, title header, and menu buttons."""
-        surface.fill(COLOR_BG_MAIN)
+    def draw(self, surface: gfx.Canvas) -> None:
+        """Render the title, the menu buttons and the travel artwork on the right."""
+        draw_backdrop(surface)
+        self._draw_artwork(surface)
 
-        # Top decorative passport grid lines
-        for x in range(0, SCREEN_WIDTH, 64):
-            pygame.draw.line(surface, (34, 43, 58), (x, 0), (x, SCREEN_HEIGHT), 1)
-        for y in range(0, SCREEN_HEIGHT, 64):
-            pygame.draw.line(surface, (34, 43, 58), (0, y), (SCREEN_WIDTH, y), 1)
+        fonts = self.app.fonts
+        title = fonts.get(58, serif=True).render(GAME_TITLE, True, COLOR_ACCENT_GOLD)
+        surface.blit(title, (88, 66))
+        gfx.line(surface, COLOR_ACCENT_GOLD, (92, 148), (176, 148), 3)
+        draw_text_wrapped(
+            surface, GAME_SUBTITLE, fonts.get(18), COLOR_TEXT_MAIN, pygame.Rect(90, 160, 460, 60)
+        )
 
-        # Header banner
-        banner = Panel(pygame.Rect(180, 32, SCREEN_WIDTH - 360, 195), bg_color=COLOR_BG_DARK)
-        banner.draw(surface, self.app.fonts)
+        # Flags of all countries in the game
+        for idx, cspec in enumerate(self.app.db.countries.values()):
+            draw_flag(surface, pygame.Rect(91 + idx * 33, 222, 27, 18), cspec.flag)
 
-        f_title = self.app.fonts.get(46, bold=True)
-        f_sub = self.app.fonts.get(17, bold=False)
-
-        t_surf = f_title.render(GAME_TITLE, True, COLOR_ACCENT_GOLD)
-        surface.blit(t_surf, (SCREEN_WIDTH // 2 - t_surf.get_width() // 2, 52))
-
-        s_surf = f_sub.render(GAME_SUBTITLE, True, COLOR_TEXT_MUTED)
-        surface.blit(s_surf, (SCREEN_WIDTH // 2 - s_surf.get_width() // 2, 108))
-
-        # Draw the real country flags in a row inside the banner
-        countries = list(self.app.db.countries.values())
-        step = 72
-        total_w = len(countries) * step
-        start_x = SCREEN_WIDTH // 2 - total_w // 2
-        f_c = self.app.fonts.get(12, bold=True)
-        for idx, cspec in enumerate(countries):
-            fx = start_x + idx * step + 14
-            f_rect = pygame.Rect(fx, 145, 44, 28)
-            draw_flag(surface, f_rect, cspec.flag)
-            n_surf = f_c.render(cspec.short_code, True, COLOR_TEXT_MAIN)
-            surface.blit(n_surf, (f_rect.centerx - n_surf.get_width() // 2, f_rect.bottom + 5))
-
-        # Draw buttons
         hovered_tip = ""
         for b in self.buttons:
-            b.draw(surface, self.app.fonts)
+            b.draw(surface, fonts)
             if b.hovered and b.tooltip:
                 hovered_tip = b.tooltip
 
-        # Footer info
-        f_foot = self.app.fonts.get(13)
-        mute_state = "MUTED" if self.app.progress.settings.muted else "ON"
+        audio_txt = "[M] Audio: MUTED" if self.app.progress.settings.muted else "[M] Audio: ON"
         foot_txt = (
-            f"Shortcuts: [M] Audio: {mute_state}  •  [F11] Fullscreen  •  "
+            f"{audio_txt}  •  [F11] Fullscreen  •  "
             f"{len(self.app.db.countries)} real countries  •  {len(self.app.db.documents)} document types  •  "
             f"rules simplified, checked Dec 2026"
         )
-        foot_surf = f_foot.render(foot_txt, True, COLOR_TEXT_MUTED)
-        surface.blit(foot_surf, (SCREEN_WIDTH // 2 - foot_surf.get_width() // 2, SCREEN_HEIGHT - 32))
-
-        # Decorative stars
-        draw_star(surface, (230, 80), 16, True)
-        draw_star(surface, (SCREEN_WIDTH - 230, 80), 16, True)
+        foot = fonts.get(13).render(foot_txt, True, COLOR_TEXT_MUTED)
+        surface.blit(foot, (92, SCREEN_HEIGHT - 40))
 
         if hovered_tip:
-            self.tooltip.draw(surface, hovered_tip, pygame.mouse.get_pos(), self.app.fonts)
+            self.tooltip.draw(surface, hovered_tip, self.app.mouse_pos(), fonts)
+
+    def _draw_artwork(self, surface: gfx.Canvas) -> None:
+        """World map, passport and boarding pass."""
+        area = pygame.Rect(560, 110, 700, 420)
+        key = ("menu_land",)
+        layer = surface.sprites.get(key)
+        if layer is None:
+            draw_land(surface, area, (44, 68, 98))
+            box = surface.box(area)
+            surface.sprites[key] = surface.img.subsurface(box).copy()
+        else:
+            surface.img.blit(layer, surface.box(area).topleft)
+        gfx.shadow(surface, pygame.Rect(810, 215, 230, 330), radius=30, blur=34, dy=16, alpha=130)
+        draw_passport_cover(surface, (925, 370), -9.0, self.app.fonts)
+        gfx.shadow(surface, pygame.Rect(930, 500, 300, 110), radius=30, blur=30, dy=10, alpha=120)
+        draw_boarding_pass(surface, (1070, 550), 7.0, self.app.fonts)

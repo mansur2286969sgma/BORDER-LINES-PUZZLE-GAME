@@ -4,6 +4,7 @@ from typing import List, Optional, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.campaigns.consul import ConsulSession
 from game.campaigns.traveler import TravelerSession
 from game.constants import (
@@ -19,13 +20,15 @@ from game.constants import (
     COLOR_SUCCESS_DARK,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
+    COLOR_TEXT_TEAL,
+    COLOR_TEXT_RED,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
-from game.ui.drawing import draw_star
+from game.ui.drawing import draw_backdrop, draw_star
 from game.ui.effects import ParticleSystem
 from game.ui.screens import BaseScreen
-from game.ui.theme import draw_text_wrapped
+from game.ui.theme import draw_text_wrapped, fit_text
 from game.ui.widgets import Button, Panel
 
 if TYPE_CHECKING:
@@ -139,9 +142,9 @@ class ResultsScreen(BaseScreen):
         for b in self.buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the results report card and star ratings."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 410, 60, 820, 595)
         panel = Panel(box, title="OFFICIAL BORDER AUTHORITY REPORT")
@@ -159,24 +162,24 @@ class ResultsScreen(BaseScreen):
 
     def _draw_traveler_report(
         self,
-        surface: pygame.Surface,
+        surface: gfx.Canvas,
         box: pygame.Rect,
         session: TravelerSession,
     ) -> None:
-        f_big = self.app.fonts.get(32, bold=True)
+        f_big = self.app.fonts.get(32, serif=True)
         f_sub = self.app.fonts.get(18, bold=True)
         f_body = self.app.fonts.get(16)
 
         status_txt = "BORDER CROSSING APPROVED!" if session.won else "BORDER ENTRY DENIED"
-        status_col = COLOR_SUCCESS if session.won else COLOR_DANGER
+        status_col = COLOR_SUCCESS if session.won else COLOR_TEXT_RED
         s_surf = f_big.render(status_txt, True, status_col)
-        surface.blit(s_surf, (box.centerx - s_surf.get_width() // 2, box.y + 56))
+        surface.blit(s_surf, (box.centerx - s_surf.get_width() // 2, box.y + 50))
 
         # Stars
         for i in range(3):
             draw_star(
                 surface,
-                (box.centerx - 60 + i * 60, box.y + 128),
+                (box.centerx - 60 + i * 60, box.y + 134),
                 22,
                 filled=(i < session.stars_earned),
             )
@@ -188,32 +191,33 @@ class ResultsScreen(BaseScreen):
             f"Arrival: Day {session.state.current_day} (Deadline D{session.level.deadline_day})   •   "
             f"Days Used: {days_used}d   •   Budget Left: ${session.state.budget}"
         )
-        st_surf = f_sub.render(stats_str, True, COLOR_ACCENT_GOLD)
+        f_stat = self.app.fonts.get(15, bold=True)
+        st_surf = f_stat.render(fit_text(stats_str, f_stat, box.width - 40), True, COLOR_ACCENT_GOLD)
         surface.blit(st_surf, (box.centerx - st_surf.get_width() // 2, box.y + 175))
 
         # Validation Reasons Box
         rep_box = pygame.Rect(box.x + 40, box.y + 220, box.width - 80, 275)
-        pygame.draw.rect(surface, COLOR_BG_DARK, rep_box, border_radius=8)
-        pygame.draw.rect(surface, COLOR_BORDER, rep_box, width=1, border_radius=8)
+        gfx.rect(surface, COLOR_BG_DARK, rep_box, border_radius=8)
+        gfx.rect(surface, COLOR_BORDER, rep_box, width=1, border_radius=8)
 
-        hdr = f_sub.render("RULE ENGINE INSPECTION LOG:", True, COLOR_ACCENT_TEAL)
+        hdr = f_sub.render("BORDER INSPECTION REPORT:", True, COLOR_TEXT_TEAL)
         surface.blit(hdr, (rep_box.x + 18, rep_box.y + 14))
 
         y = rep_box.y + 48
         if session.won:
             lines = [
                 f"✓ All entry requirements for {self.app.db.countries[session.level.destination].name} were satisfied on Day {session.state.current_day}.",
-                f"✓ Passport validity buffer and required endorsements verified.",
+                "✓ Passport validity buffer and required endorsements verified.",
                 f"✓ Remaining travel funds: ${session.state.budget}.",
             ]
             if self.app.progress.is_consul_campaign_unlocked() and session.level.id == 3:
-                lines.append("★ BONUS UNLOCKED: You have unlocked the CONSUL CAMPAIGN on the Main Menu!")
+                lines.append("BONUS: the Border Officer campaign is now open in the main menu!")
             for line in lines:
                 y = draw_text_wrapped(
                     surface,
                     line,
                     f_body,
-                    COLOR_SUCCESS if "★" not in line else COLOR_ACCENT_GOLD,
+                    COLOR_SUCCESS if not line.startswith("BONUS") else COLOR_ACCENT_GOLD,
                     pygame.Rect(rep_box.x + 18, y, rep_box.width - 36, 55),
                 )
                 y += 10
@@ -228,30 +232,30 @@ class ResultsScreen(BaseScreen):
                     surface,
                     f"✗ {r}",
                     f_body,
-                    COLOR_DANGER,
+                    COLOR_TEXT_RED,
                     pygame.Rect(rep_box.x + 18, y, rep_box.width - 36, 55),
                 )
                 y += 8
 
     def _draw_consul_report(
         self,
-        surface: pygame.Surface,
+        surface: gfx.Canvas,
         box: pygame.Rect,
         session: ConsulSession,
     ) -> None:
-        f_big = self.app.fonts.get(32, bold=True)
+        f_big = self.app.fonts.get(32, serif=True)
         f_sub = self.app.fonts.get(18, bold=True)
         f_body = self.app.fonts.get(16)
 
-        status_txt = "CONSULAR SHIFT COMPLETED!" if session.won else "SHIFT TERMINATED (TOO MANY STRIKES)"
-        status_col = COLOR_SUCCESS if session.won else COLOR_DANGER
+        status_txt = "SHIFT COMPLETED!" if session.won else "SHIFT TERMINATED (TOO MANY STRIKES)"
+        status_col = COLOR_SUCCESS if session.won else COLOR_TEXT_RED
         s_surf = f_big.render(status_txt, True, status_col)
-        surface.blit(s_surf, (box.centerx - s_surf.get_width() // 2, box.y + 56))
+        surface.blit(s_surf, (box.centerx - s_surf.get_width() // 2, box.y + 50))
 
         for i in range(3):
             draw_star(
                 surface,
-                (box.centerx - 60 + i * 60, box.y + 128),
+                (box.centerx - 60 + i * 60, box.y + 134),
                 22,
                 filled=(i < session.stars_earned),
             )
@@ -263,21 +267,22 @@ class ResultsScreen(BaseScreen):
             f"Strikes: {session.strikes}/{session.shift.max_strikes}   •   "
             f"Total Earnings: ${session.earnings}"
         )
-        st_surf = f_sub.render(stats_str, True, COLOR_ACCENT_GOLD)
+        f_stat = self.app.fonts.get(15, bold=True)
+        st_surf = f_stat.render(fit_text(stats_str, f_stat, box.width - 40), True, COLOR_ACCENT_GOLD)
         surface.blit(st_surf, (box.centerx - st_surf.get_width() // 2, box.y + 175))
 
         rep_box = pygame.Rect(box.x + 40, box.y + 220, box.width - 80, 275)
-        pygame.draw.rect(surface, COLOR_BG_DARK, rep_box, border_radius=8)
-        pygame.draw.rect(surface, COLOR_BORDER, rep_box, width=1, border_radius=8)
+        gfx.rect(surface, COLOR_BG_DARK, rep_box, border_radius=8)
+        gfx.rect(surface, COLOR_BORDER, rep_box, width=1, border_radius=8)
 
-        hdr = f_sub.render("MINISTRY AUDIT & PERFORMANCE BREAKDOWN:", True, COLOR_ACCENT_TEAL)
+        hdr = f_sub.render("SHIFT SUMMARY:", True, COLOR_TEXT_TEAL)
         surface.blit(hdr, (rep_box.x + 18, rep_box.y + 14))
 
         lines = [
             f"• Total Applicants Processed: {session.current_index} of {len(session.queue)}",
             f"• Correct Verdicts: {session.correct_count} (+${session.shift.pay_per_correct} base per correct verdict)",
             f"• Citations / Strikes Received: {session.strikes} (Max Allowed: {session.shift.max_strikes})",
-            f"• Net Consular Salary Earned: ${session.earnings}",
+            f"• Salary Earned: ${session.earnings}",
             f"• Rule Most Often Missed: {session.most_missed_rule_description()}",
         ]
         y = rep_box.y + 52

@@ -1,17 +1,20 @@
 """Main Game controller, Pygame window setup, and screen state machine for BORDER LINES."""
 
 import os
-from typing import Dict, Optional
+import sys
+from typing import Dict, Optional, Tuple
 
 import pygame
 
 from game.campaigns.consul import ConsulSession
 from game.campaigns.traveler import TravelerSession
-from game.constants import FPS, GAME_TITLE, SCREEN_HEIGHT, SCREEN_WIDTH
+from game.constants import FPS, GAME_TITLE, RESOLUTIONS, SCREEN_HEIGHT, SCREEN_WIDTH
 from game.core.loader import GameDatabase, load_game_database
 from game.core.rules import RuleEngine
+from game.i18n import load_translations, set_language
 from game.systems.audio import AudioManager
 from game.systems.progress import ProgressManager
+from game.ui.gfx import Canvas
 from game.ui.screens import BaseScreen
 from game.ui.screens.consul_screen import ConsulScreen
 from game.ui.screens.howto import HowToPlayScreen
@@ -21,6 +24,17 @@ from game.ui.screens.results import ResultsScreen
 from game.ui.screens.settings import SettingsScreen
 from game.ui.screens.traveler_screen import TravelerScreen
 from game.ui.theme import FontBank
+
+
+def _use_real_pixels() -> None:
+    """Windows: draw in real pixels instead of letting the system stretch (blur) the window."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
 
 
 class Game:
@@ -47,15 +61,22 @@ class Game:
         if unlock_all:
             self.progress.unlock_all()
 
+        # Text is translated when it is drawn, so only the active language is stored
+        load_translations(self.data_dir)
+        set_language(self.progress.settings.language)
+
         # Initialize Pygame display & font bank
+        _use_real_pixels()
         pygame.init()
         pygame.display.set_caption(GAME_TITLE)
-        self.screen: pygame.Surface = self._create_display_surface(
-            self.progress.settings.fullscreen
-        )
         self.clock: pygame.time.Clock = pygame.time.Clock()
         self.fonts: FontBank = FontBank()
         self.fonts.set_scale(self.progress.settings.ui_scale)
+        info = pygame.display.Info()
+        self.desktop_size: Tuple[int, int] = (
+            (info.current_w, info.current_h) if info.current_w > 0 else (SCREEN_WIDTH, SCREEN_HEIGHT)
+        )
+        self._create_window()
 
         # Initialize procedural audio
         self.audio: AudioManager = AudioManager(self.progress.settings)
@@ -76,25 +97,63 @@ class Game:
         self.current_screen.on_enter()
         self.running: bool = True
 
-    def _create_display_surface(self, fullscreen: bool) -> pygame.Surface:
-        """Create a 1280x720 window using pygame.SCALED | pygame.RESIZABLE with safe fallbacks."""
-        flags = pygame.SCALED | pygame.RESIZABLE
-        if fullscreen:
-            flags |= pygame.FULLSCREEN
+    def _create_window(self) -> None:
+        """Open the window at the chosen resolution (or the desktop size in fullscreen)."""
+        settings = self.progress.settings
+        if settings.fullscreen:
+            size, flags = self.desktop_size, pygame.FULLSCREEN
+        else:
+            size, flags = settings.resolution, pygame.RESIZABLE
+            # Never open a window larger than the monitor
+            if size[0] > self.desktop_size[0] or size[1] > self.desktop_size[1]:
+                fitting = [
+                    s for s in RESOLUTIONS if s[0] <= self.desktop_size[0] and s[1] <= self.desktop_size[1]
+                ]
+                size = max(fitting) if fitting else RESOLUTIONS[0]
+        os.environ.setdefault("SDL_VIDEO_CENTERED", "1")
         try:
-            return pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags)
+            window = pygame.display.set_mode(size, flags)
         except pygame.error:
-            # No SCALED support (e.g. no GPU renderer). A failed set_mode leaves the old
-            # window half-destroyed, so restart the display module before the plain fallback.
+            # A failed set_mode leaves the old window half-destroyed: restart the display module
             pygame.display.quit()
             pygame.display.init()
             pygame.display.set_caption(GAME_TITLE)
-            return pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+            window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self._attach_canvas(window)
+
+    def _attach_canvas(self, window: pygame.Surface) -> None:
+        """Bind the virtual 1280x720 canvas to the current window surface."""
+        window.fill((10, 18, 30))
+        self.canvas: Canvas = Canvas(window)
+        self.fonts.set_render_scale(self.canvas.scale)
+
+    def mouse_pos(self) -> Tuple[int, int]:
+        """Mouse position in canvas coordinates."""
+        return self.canvas.to_virtual(pygame.mouse.get_pos())
 
     def toggle_fullscreen(self) -> None:
-        """Toggle fullscreen display mode safely."""
+        """Switch between windowed and fullscreen mode."""
         self.progress.settings.fullscreen = not self.progress.settings.fullscreen
-        self.screen = self._create_display_surface(self.progress.settings.fullscreen)
+        self._create_window()
+        self.progress.save()
+
+    def cycle_resolution(self) -> None:
+        """Choose the next window resolution that fits the monitor."""
+        settings = self.progress.settings
+        options = [
+            s for s in RESOLUTIONS if s[0] <= self.desktop_size[0] and s[1] <= self.desktop_size[1]
+        ] or [RESOLUTIONS[0]]
+        idx = options.index(settings.resolution) if settings.resolution in options else -1
+        settings.resolution = options[(idx + 1) % len(options)]
+        settings.fullscreen = False
+        self._create_window()
+        self.progress.save()
+
+    def toggle_language(self) -> None:
+        """Switch between English and Russian and remember the choice."""
+        settings = self.progress.settings
+        settings.language = "en" if settings.language == "ru" else "ru"
+        set_language(settings.language)
         self.progress.save()
 
     def change_screen(self, name: str) -> None:
@@ -155,12 +214,24 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
                 return
+            if event.type == pygame.VIDEORESIZE:
+                window = pygame.display.get_surface()
+                if window is not None and window.get_size() != self.canvas.window_size:
+                    self._attach_canvas(window)
+                continue
+            if event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+                event = pygame.event.Event(
+                    event.type, {**event.dict, "pos": self.canvas.to_virtual(event.pos)}
+                )
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
                     self.audio.toggle_mute()
                     self.progress.save()
                     if self.current_screen_name == "settings":
                         self.current_screen.on_enter()
+                    continue
+                if event.key == pygame.K_l:
+                    self.toggle_language()
                     continue
                 if event.key == pygame.K_F11:
                     self.toggle_fullscreen()
@@ -170,7 +241,7 @@ class Game:
             self.current_screen.handle_event(event)
 
         self.current_screen.update(frame_dt)
-        self.current_screen.draw(self.screen)
+        self.current_screen.draw(self.canvas)
         pygame.display.flip()
 
     def run(self) -> None:

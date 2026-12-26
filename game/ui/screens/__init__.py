@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 if TYPE_CHECKING:
     from game.app import Game
 
@@ -24,7 +25,7 @@ class BaseScreen:
     def update(self, dt: float) -> None:
         """Advance animations, timers, and logic by dt seconds."""
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the screen onto surface."""
 
     def on_exit(self) -> None:

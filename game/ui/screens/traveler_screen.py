@@ -4,6 +4,7 @@ from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.campaigns.traveler import TravelerActionSpec, TravelerSession
 from game.constants import (
     COLOR_ACCENT_BLUE,
@@ -22,14 +23,17 @@ from game.constants import (
     COLOR_SUCCESS_DARK,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
+    COLOR_TEXT_BLUE,
+    COLOR_TEXT_TEAL,
+    COLOR_TEXT_VIOLET,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.core.models import ENTRY_LABELS, ENTRY_TO_DOC, TravelerLevelSpec
-from game.ui.drawing import draw_world_map
+from game.ui.drawing import draw_backdrop, draw_world_map
 from game.ui.effects import ParticleSystem
 from game.ui.screens import BaseScreen
-from game.ui.theme import draw_text_wrapped
+from game.ui.theme import draw_text_wrapped, fit_text
 from game.ui.widgets import Button, DocumentCard, Panel, Tooltip
 
 if TYPE_CHECKING:
@@ -80,8 +84,8 @@ class TravelerScreen(BaseScreen):
         origin = self.session.level.origin
         colors = {
             "visa_free": COLOR_SUCCESS,
-            "eta": COLOR_ACCENT_TEAL,
-            "e_visa": COLOR_ACCENT_PURPLE,
+            "eta": COLOR_TEXT_TEAL,
+            "e_visa": COLOR_TEXT_VIOLET,
             "visa_required": COLOR_ACCENT_ORANGE,
         }
         for cid in self.app.db.countries:
@@ -138,8 +142,8 @@ class TravelerScreen(BaseScreen):
             return
         specs = self.session.get_action_specs()
         panel_x = 815
-        start_y = 106
-        avail_h = 376
+        start_y = 114
+        avail_h = 370
         if len(specs) <= 7:
             cols, btn_w = 1, 430
         else:
@@ -182,11 +186,11 @@ class TravelerScreen(BaseScreen):
             return
         docs = self.session.state.documents
         start_x = 32
-        y = 536
+        y = 543
         gap = 10
         avail_w = SCREEN_WIDTH - 64
         card_w = min(232, (avail_w - gap * max(0, len(docs) - 1)) // max(1, len(docs)))
-        card_h = 156
+        card_h = 152
         for idx, doc in enumerate(docs):
             doc_spec = self.app.db.documents[doc.doc_type]
             rect = pygame.Rect(start_x + idx * (card_w + gap), y, card_w, card_h)
@@ -307,9 +311,9 @@ class TravelerScreen(BaseScreen):
         for b, _ in self.action_buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the Traveler Campaign interface: top bar, world map, agency actions, and held documents."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
         if not self.session:
             return
 
@@ -317,36 +321,36 @@ class TravelerScreen(BaseScreen):
         lvl = self.session.level
 
         # 1. Top status bar
-        pygame.draw.rect(surface, COLOR_BG_DARK, pygame.Rect(0, 0, SCREEN_WIDTH, 58))
-        pygame.draw.line(surface, COLOR_BORDER, (0, 58), (SCREEN_WIDTH, 58), 2)
+        gfx.rect(surface, COLOR_BG_DARK, pygame.Rect(0, 0, SCREEN_WIDTH, 58))
+        gfx.line(surface, COLOR_BORDER, (0, 58), (SCREEN_WIDTH, 58), 2)
 
         f_hdr = self.app.fonts.get(20, bold=True)
         f_stat = self.app.fonts.get(17, bold=True)
         f_small = self.app.fonts.get(13)
         f_bold = self.app.fonts.get(14, bold=True)
 
-        title_s = f_hdr.render(f"Level {lvl.id}: {lvl.title}", True, COLOR_ACCENT_GOLD)
+        title_s = f_hdr.render(fit_text(f"Level {lvl.id}: {lvl.title}", f_hdr, 278), True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (24, 16))
 
         # Calendar widget
         day_col = COLOR_DANGER if st.current_day > st.deadline_day else COLOR_TEXT_MAIN
         cal_box = pygame.Rect(310, 10, 210, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, cal_box, border_radius=6)
-        pygame.draw.rect(surface, COLOR_BORDER, cal_box, width=1, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, cal_box, border_radius=6)
+        gfx.rect(surface, COLOR_BORDER, cal_box, width=1, border_radius=6)
         cal_s = f_stat.render(f"DAY {st.current_day} / Deadline D{st.deadline_day}", True, day_col)
         surface.blit(cal_s, (cal_box.centerx - cal_s.get_width() // 2, cal_box.centery - cal_s.get_height() // 2))
 
         # Budget widget
         bud_box = pygame.Rect(535, 10, 175, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, bud_box, border_radius=6)
-        pygame.draw.rect(surface, COLOR_BORDER, bud_box, width=1, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, bud_box, border_radius=6)
+        gfx.rect(surface, COLOR_BORDER, bud_box, width=1, border_radius=6)
         bud_s = f_stat.render(f"BUDGET: ${st.budget}", True, COLOR_SUCCESS if st.budget >= 20 else COLOR_ACCENT_ORANGE)
         surface.blit(bud_s, (bud_box.centerx - bud_s.get_width() // 2, bud_box.centery - bud_s.get_height() // 2))
 
         # Bank Reserve badge
         res_box = pygame.Rect(720, 10, 195, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, res_box, border_radius=6)
-        pygame.draw.rect(surface, COLOR_BORDER, res_box, width=1, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, res_box, border_radius=6)
+        gfx.rect(surface, COLOR_BORDER, res_box, width=1, border_radius=6)
         res_s = f_bold.render(f"Bank Reserve: ${st.declared_bank_balance}", True, COLOR_TEXT_MUTED)
         surface.blit(res_s, (res_box.centerx - res_s.get_width() // 2, res_box.centery - res_s.get_height() // 2))
 
@@ -373,8 +377,8 @@ class TravelerScreen(BaseScreen):
 
         # Country Rule Summary Strip below map
         info_rect = pygame.Rect(32, 372, 746, 110)
-        pygame.draw.rect(surface, COLOR_BG_DARK, info_rect, border_radius=8)
-        pygame.draw.rect(surface, COLOR_BORDER, info_rect, width=1, border_radius=8)
+        gfx.rect(surface, COLOR_BG_DARK, info_rect, border_radius=8)
+        gfx.rect(surface, COLOR_BORDER, info_rect, width=1, border_radius=8)
 
         sel_country = self.app.db.countries.get(self.selected_country_id or lvl.destination)
         if sel_country:
@@ -398,7 +402,7 @@ class TravelerScreen(BaseScreen):
                 fee = eng.doc_cost(doc_id, sel_country.id, lvl.origin)
                 line1 = f"• Need: {needed} (${fee}, {eng.doc_days(doc_id, sel_country.id)}d)"
                 if pre:
-                    line1 += f"  ←  needs: {', '.join(pre)}"
+                    line1 += f"  •  needs: {', '.join(pre)}"
             else:
                 line1 = "• Need: valid passport only."
             extras = [f"Passport valid {sel_country.passport_min_validity_days}+ days after arrival"]
@@ -409,21 +413,19 @@ class TravelerScreen(BaseScreen):
             if sel_country.transit_rule == "full_entry":
                 extras.append("NO airside transit")
             line2 = "• " + "  |  ".join(extras)
-            s1 = f_small.render(line1, True, COLOR_TEXT_MAIN)
+            s1 = f_small.render(fit_text(line1, f_small, info_rect.width - 24), True, COLOR_TEXT_MAIN)
             surface.blit(s1, (info_rect.x + 12, info_rect.y + 28))
-            s2 = f_small.render(line2, True, COLOR_TEXT_MUTED)
+            s2 = f_small.render(fit_text(line2, f_small, info_rect.width - 24), True, COLOR_TEXT_MUTED)
             surface.blit(s2, (info_rect.x + 12, info_rect.y + 46))
             if sel_country.fact:
-                s3 = f_small.render(f"Real fact: {sel_country.fact}", True, (190, 170, 120))
+                s3 = f_small.render(fit_text(f"Real fact: {sel_country.fact}", f_small, info_rect.width - 24), True, (190, 170, 120))
                 surface.blit(s3, (info_rect.x + 12, info_rect.y + 64))
 
         # Goal & Latest Log banner
         if self.session.status_log:
             latest_log = self.session.status_log[-1]
-            s_log = f_bold.render(f"Log: {latest_log}", True, COLOR_ACCENT_BLUE)
-            while s_log.get_width() > info_rect.width - 24 and len(latest_log) > 10:
-                latest_log = latest_log[:-4]
-                s_log = f_bold.render(f"Log: {latest_log}...", True, COLOR_ACCENT_BLUE)
+            log_txt = fit_text(f"Log: {latest_log}", f_bold, info_rect.width - 24)
+            s_log = f_bold.render(log_txt, True, COLOR_TEXT_BLUE)
             surface.blit(s_log, (info_rect.x + 12, info_rect.y + 86))
 
         # 3. Right Panel: Agency Actions
@@ -457,15 +459,13 @@ class TravelerScreen(BaseScreen):
         elif self.paused:
             self._draw_pause_modal(surface)
         elif hovered_tip:
-            self.tooltip.draw(surface, hovered_tip, pygame.mouse.get_pos(), self.app.fonts)
+            self.tooltip.draw(surface, hovered_tip, self.app.mouse_pos(), self.app.fonts)
 
-    def _draw_intro_modal(self, surface: pygame.Surface) -> None:
+    def _draw_intro_modal(self, surface: gfx.Canvas) -> None:
         if not self.session:
             return
         lvl = self.session.level
-        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((10, 14, 22, 195))
-        surface.blit(overlay, (0, 0))
+        surface.dim()
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 330, 130, 660, 440)
         modal = Panel(box, title=f"MISSION BRIEFING — LEVEL {lvl.id}: {lvl.title.upper()}")
@@ -483,30 +483,28 @@ class TravelerScreen(BaseScreen):
             lvl.intro_text,
             f_body,
             COLOR_TEXT_MAIN,
-            pygame.Rect(box.x + 28, box.y + 92, box.width - 56, 170),
+            pygame.Rect(box.x + 28, box.y + 92, box.width - 56, 160),
             line_spacing=6,
         )
 
-        goal_box = pygame.Rect(box.x + 28, box.y + 270, box.width - 56, 76)
-        pygame.draw.rect(surface, COLOR_BG_DARK, goal_box, border_radius=8)
-        pygame.draw.rect(surface, COLOR_ACCENT_BLUE, goal_box, width=1, border_radius=8)
+        goal_box = pygame.Rect(box.x + 28, box.y + 262, box.width - 56, 90)
+        gfx.rect(surface, COLOR_BG_DARK, goal_box, border_radius=8)
+        gfx.rect(surface, COLOR_ACCENT_BLUE, goal_box, width=1, border_radius=8)
 
-        g_hdr = f_goal.render("OBJECTIVE & ROUTE:", True, COLOR_ACCENT_BLUE)
+        g_hdr = f_goal.render("OBJECTIVE & ROUTE:", True, COLOR_TEXT_BLUE)
         surface.blit(g_hdr, (goal_box.x + 14, goal_box.y + 10))
         draw_text_wrapped(
             surface,
             lvl.goal_text,
             f_body,
             COLOR_TEXT_MAIN,
-            pygame.Rect(goal_box.x + 14, goal_box.y + 36, goal_box.width - 28, 36),
+            pygame.Rect(goal_box.x + 14, goal_box.y + 34, goal_box.width - 28, 50),
         )
 
         self.intro_start_btn.draw(surface, self.app.fonts)
 
-    def _draw_pause_modal(self, surface: pygame.Surface) -> None:
-        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((10, 14, 22, 195))
-        surface.blit(overlay, (0, 0))
+    def _draw_pause_modal(self, surface: gfx.Canvas) -> None:
+        surface.dim()
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 200, 200, 400, 330)
         modal = Panel(box, title="GAME PAUSED")

@@ -7,9 +7,12 @@ Color = Tuple[int, int, int]
 # Window & display settings
 GAME_TITLE: str = "BORDER LINES"
 GAME_SUBTITLE: str = "Real Visa Rules. Real Borders. Real Paperwork."
+# Virtual layout size; the window itself can have any resolution
 SCREEN_WIDTH: int = 1280
 SCREEN_HEIGHT: int = 720
 FPS: int = 60
+RESOLUTIONS: Tuple[Tuple[int, int], ...] = ((1280, 720), (1600, 900), (1920, 1080), (2560, 1440))
+DEFAULT_RESOLUTION: Tuple[int, int] = (1920, 1080)
 
 # Campaign unlock rule
 CONSUL_UNLOCK_TRAVELER_LEVELS: int = 3
@@ -20,49 +23,55 @@ AUDIO_SAMPLE_RATE: int = 22050
 DEFAULT_SFX_VOLUME: float = 0.65
 DEFAULT_MUSIC_VOLUME: float = 0.35
 
-# Modern flat color palette
-COLOR_BG_DARK: Color = (22, 28, 38)
-COLOR_BG_MAIN: Color = (30, 38, 52)
-COLOR_BG_PANEL: Color = (41, 51, 69)
-COLOR_BG_PANEL_ALT: Color = (50, 62, 82)
-COLOR_BG_CARD: Color = (247, 243, 232)
-COLOR_BG_CARD_ALT: Color = (238, 232, 216)
-COLOR_DESK_WOOD: Color = (72, 52, 42)
-COLOR_DESK_MAT: Color = (45, 72, 66)
+# Palette: navy passport cover, gold foil, warm paper
+COLOR_BG_DARK: Color = (17, 29, 46)
+COLOR_BG_MAIN: Color = (24, 40, 62)
+COLOR_BG_PANEL: Color = (32, 52, 79)
+COLOR_BG_PANEL_ALT: Color = (52, 77, 110)
+COLOR_BG_CARD: Color = (250, 245, 233)
+COLOR_BG_CARD_ALT: Color = (240, 231, 212)
+COLOR_DESK_WOOD: Color = (110, 76, 52)
+COLOR_DESK_MAT: Color = (37, 78, 82)
 
-COLOR_TEXT_MAIN: Color = (240, 244, 248)
-COLOR_TEXT_MUTED: Color = (165, 178, 198)
+COLOR_TEXT_MAIN: Color = (245, 241, 231)
+COLOR_TEXT_MUTED: Color = (172, 187, 206)
 COLOR_TEXT_DARK: Color = (35, 42, 54)
-COLOR_TEXT_INK: Color = (28, 45, 78)
+COLOR_TEXT_INK: Color = (30, 46, 76)
 
-COLOR_ACCENT_BLUE: Color = (66, 153, 225)
-COLOR_ACCENT_GOLD: Color = (236, 201, 75)
-COLOR_ACCENT_TEAL: Color = (56, 178, 172)
-COLOR_ACCENT_ORANGE: Color = (237, 137, 54)
-COLOR_ACCENT_PURPLE: Color = (159, 122, 234)
+COLOR_ACCENT_BLUE: Color = (56, 107, 160)
+COLOR_ACCENT_GOLD: Color = (233, 193, 112)
+COLOR_ACCENT_TEAL: Color = (44, 125, 124)
+COLOR_ACCENT_ORANGE: Color = (222, 146, 88)
+COLOR_ACCENT_PURPLE: Color = (92, 97, 156)
 
-COLOR_SUCCESS: Color = (72, 187, 120)
-COLOR_SUCCESS_DARK: Color = (39, 103, 73)
-COLOR_WARNING: Color = (236, 201, 75)
-COLOR_DANGER: Color = (229, 62, 62)
-COLOR_DANGER_DARK: Color = (155, 44, 44)
+COLOR_SUCCESS: Color = (116, 201, 146)
+COLOR_SUCCESS_DARK: Color = (43, 121, 88)
+COLOR_WARNING: Color = (233, 193, 112)
+COLOR_DANGER: Color = (214, 84, 76)
+COLOR_DANGER_DARK: Color = (156, 60, 60)
 
-COLOR_BORDER: Color = (74, 88, 112)
-COLOR_SHADOW: Color = (12, 16, 23)
+# Brighter variants of the accents, readable as text on dark panels
+COLOR_TEXT_BLUE: Color = (142, 190, 235)
+COLOR_TEXT_TEAL: Color = (112, 205, 198)
+COLOR_TEXT_VIOLET: Color = (180, 172, 236)
+COLOR_TEXT_RED: Color = (244, 142, 130)
+
+COLOR_BORDER: Color = (68, 96, 132)
+COLOR_SHADOW: Color = (8, 16, 28)
 
 # Document accent header colors
 DOC_HEADER_COLORS: Dict[str, Color] = {
-    "passport": (44, 82, 130),
-    "visa": (155, 44, 44),
-    "eta": (43, 108, 176),
-    "e_visa": (128, 90, 213),
-    "visa_form": (90, 103, 128),
-    "interview": (116, 66, 168),
-    "bank_statement": (47, 133, 90),
-    "employment_letter": (151, 90, 22),
-    "travel_insurance": (49, 151, 149),
-    "hotel_booking": (192, 86, 33),
-    "flight_booking": (214, 158, 46),
+    "passport": (38, 72, 118),
+    "visa": (150, 58, 62),
+    "eta": (52, 108, 160),
+    "e_visa": (98, 92, 164),
+    "visa_form": (82, 98, 124),
+    "interview": (112, 78, 142),
+    "bank_statement": (50, 120, 88),
+    "employment_letter": (146, 98, 50),
+    "travel_insurance": (44, 125, 124),
+    "hotel_booking": (178, 98, 58),
+    "flight_booking": (176, 134, 54),
 }
 
 # Canonical denial reason codes used in the Rules Engine and Consul Campaign

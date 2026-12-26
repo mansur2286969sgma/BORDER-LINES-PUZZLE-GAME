@@ -4,6 +4,7 @@ from typing import List, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
@@ -16,6 +17,7 @@ from game.constants import (
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
+from game.ui.drawing import draw_backdrop
 from game.ui.screens import BaseScreen
 from game.ui.widgets import Button, Panel, Slider
 
@@ -70,35 +72,47 @@ class SettingsScreen(BaseScreen):
                 "Typography / UI Scale",
                 value=s.ui_scale,
                 min_val=0.85,
-                max_val=1.20,
+                max_val=1.15,
                 on_change=self._on_scale_change,
             ),
         ]
 
         mute_label = "AUDIO: MUTED (Press M to Unmute)" if s.muted else "AUDIO: ACTIVE (Press M to Mute)"
-        fs_label = "DISPLAY: FULLSCREEN [F11]" if s.fullscreen else "DISPLAY: WINDOWED [F11]"
+        fs_label = "FULLSCREEN: ON [F11]" if s.fullscreen else "FULLSCREEN: OFF [F11]"
 
         self.buttons = [
             Button(
-                pygame.Rect(cx - w // 2, 380, w, 46),
+                pygame.Rect(cx - w // 2, 372, w, 44),
                 mute_label,
                 on_click=self._on_toggle_mute,
                 bg_color=COLOR_ACCENT_TEAL if not s.muted else COLOR_BG_PANEL_ALT,
             ),
             Button(
-                pygame.Rect(cx - w // 2, 438, w, 46),
+                pygame.Rect(cx - w // 2, 424, 206, 44),
                 fs_label,
                 on_click=self._on_toggle_fullscreen,
                 bg_color=COLOR_ACCENT_BLUE,
             ),
             Button(
-                pygame.Rect(cx - w // 2, 496, 202, 46),
+                pygame.Rect(cx + 4, 424, 206, 44),
+                f"WINDOW: {s.resolution[0]}×{s.resolution[1]}",
+                on_click=self._on_resolution,
+                bg_color=COLOR_ACCENT_BLUE,
+            ),
+            Button(
+                pygame.Rect(cx - w // 2, 476, w, 44),
+                "LANGUAGE: ENGLISH [L]",
+                on_click=self._on_toggle_language,
+                bg_color=COLOR_ACCENT_TEAL,
+            ),
+            Button(
+                pygame.Rect(cx - w // 2, 528, 206, 44),
                 "Unlock All Campaigns",
                 on_click=self._on_unlock_all,
                 bg_color=COLOR_BG_PANEL_ALT,
             ),
             Button(
-                pygame.Rect(cx + 8, 496, 202, 46),
+                pygame.Rect(cx + 4, 528, 206, 44),
                 "Reset Progress",
                 on_click=self._on_reset_progress,
                 bg_color=COLOR_DANGER_DARK,
@@ -128,15 +142,24 @@ class SettingsScreen(BaseScreen):
         self.app.toggle_fullscreen()
         self._build_controls()
 
+    def _on_resolution(self) -> None:
+        self.app.audio.play("click")
+        self.app.cycle_resolution()
+        self._build_controls()
+
+    def _on_toggle_language(self) -> None:
+        self.app.audio.play("click")
+        self.app.toggle_language()
+
     def _on_unlock_all(self) -> None:
         self.app.audio.play("coin")
         self.app.progress.unlock_all()
-        self.status_message = "All Traveler levels and Consul shifts unlocked!"
+        self.status_message = "All Traveler levels and officer shifts unlocked!"
 
     def _on_reset_progress(self) -> None:
         self.app.audio.play("error")
         self.app.progress.reset_progress()
-        self.status_message = "Progress reset to default (Consul campaign locked)."
+        self.status_message = "Progress reset to default (Border Officer campaign locked)."
 
     def _on_back(self) -> None:
         self.app.audio.play("click")
@@ -162,13 +185,13 @@ class SettingsScreen(BaseScreen):
         for b in self.buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render settings panel, sliders, and action buttons."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
         self.back_button.draw(surface, self.app.fonts)
 
-        box = pygame.Rect(SCREEN_WIDTH // 2 - 280, 95, 560, 520)
-        panel = Panel(box, title="SYSTEM & BUREAU SETTINGS")
+        box = pygame.Rect(SCREEN_WIDTH // 2 - 280, 95, 560, 560)
+        panel = Panel(box, title="SETTINGS")
         panel.draw(surface, self.app.fonts)
 
         for sl in self.sliders:

@@ -7,8 +7,8 @@
       "capital": "Astana",
       "description": "Visa-free for 30 days for most visitors, including all countries in this game. QazETA, a new online entry permit for visa-free visitors, runs in pilot mode.",
       "map_pos": [
-        520,
-        118
+        540,
+        26
       ],
       "flag": {
         "style": "kazakhstan",
@@ -58,8 +58,8 @@
       "capital": "Washington, D.C.",
       "description": "Visa Waiver Program countries use an ESTA. Everyone else needs a visa: DS-160 form, then an embassy interview. No airside transit - connecting flights need ESTA or a visa too.",
       "map_pos": [
-        70,
-        225
+        76,
+        152
       ],
       "flag": {
         "style": "usa",
@@ -145,8 +145,8 @@
       "capital": "London",
       "description": "Most visa-free visitors need a UK ETA (online, GBP 20). Visa nationals apply for a Standard Visitor visa and give biometrics at a visa centre.",
       "map_pos": [
-        96,
-        74
+        256,
+        36
       ],
       "flag": {
         "style": "uk",
@@ -231,8 +231,8 @@
       "capital": "Berlin",
       "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
       "map_pos": [
-        330,
-        92
+        400,
+        22
       ],
       "flag": {
         "style": "tricolor_h",
@@ -317,8 +317,8 @@
       "capital": "Paris",
       "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
       "map_pos": [
-        212,
-        200
+        222,
+        80
       ],
       "flag": {
         "style": "tricolor_v",
@@ -404,7 +404,7 @@
       "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
       "map_pos": [
         330,
-        200
+        152
       ],
       "flag": {
         "style": "tricolor_v",
@@ -490,7 +490,7 @@
       "description": "Schengen Area member. Visitors from visa-required countries need a Schengen visa (valid in all member states) and medical insurance of at least EUR 30,000.",
       "map_pos": [
         212,
-        308
+        126
       ],
       "flag": {
         "style": "spain",
@@ -570,8 +570,8 @@
       "capital": "Ankara",
       "description": "Visa-free for every nationality in this game. The passport must stay valid for 150 days after entry.",
       "map_pos": [
-        458,
-        250
+        414,
+        196
       ],
       "flag": {
         "style": "turkey",
@@ -624,8 +624,8 @@
       "capital": "Abu Dhabi",
       "description": "Visa-free on arrival for most nationalities here (Kazakhstan: 30 days since 2018). Turkish citizens apply online for a UAE e-visa (simplified).",
       "map_pos": [
-        480,
-        355
+        546,
+        196
       ],
       "flag": {
         "style": "uae",
@@ -693,8 +693,8 @@
       "capital": "Beijing",
       "description": "30 days visa-free for Kazakhstan (mutual) and 49 countries under China's unilateral policy. US and Turkish citizens need a visa. 240-hour visa-free transit exists.",
       "map_pos": [
-        618,
-        232
+        574,
+        152
       ],
       "flag": {
         "style": "china",
@@ -757,8 +757,8 @@
       "capital": "Seoul",
       "description": "Visa-waiver visitors need a K-ETA approved online before boarding. 22 countries (USA, UK, Japan, Germany...) are temporarily exempt.",
       "map_pos": [
-        748,
-        140
+        687,
+        62
       ],
       "flag": {
         "style": "south_korea",
@@ -838,8 +838,8 @@
       "capital": "Tokyo",
       "description": "Visa-free for most visitors here. Kazakhstan and China citizens need a visa. For Kazakhstan citizens the visa fee is waived (reciprocal arrangement).",
       "map_pos": [
-        748,
-        280
+        687,
+        170
       ],
       "flag": {
         "style": "japan",

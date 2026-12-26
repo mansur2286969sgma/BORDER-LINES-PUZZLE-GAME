@@ -7,6 +7,9 @@ from typing import List, Optional, Tuple
 
 import pygame
 
+from game.ui import gfx
+from game.ui.theme import UIFont
+from game.i18n import tr
 from game.constants import COLOR_ACCENT_BLUE, COLOR_ACCENT_GOLD, COLOR_DANGER, COLOR_SUCCESS
 
 
@@ -48,7 +51,7 @@ class StampEffect:
     label: str
     color: Tuple[int, int, int]
     elapsed: float = 0.0
-    duration: float = 0.75
+    duration: float = 1.0
 
 
 class ParticleSystem:
@@ -139,24 +142,33 @@ class ParticleSystem:
                 active_stamps.append(st)
         self.stamps = active_stamps
 
-    def draw(self, surface: pygame.Surface, font: Optional[pygame.font.Font] = None) -> None:
+    def draw(self, surface: gfx.Canvas, font: Optional[UIFont] = None) -> None:
         """Render active stamp impressions and particles onto surface."""
         for st in self.stamps:
-            progress = min(1.0, st.elapsed / 0.18)
-            scale = 1.6 - 0.6 * ease_out_back(progress)
-            w = int(170 * scale)
-            h = int(54 * scale)
-            rect = pygame.Rect(st.x - w // 2, st.y - h // 2, w, h)
-            pygame.draw.rect(surface, (248, 245, 236), rect, border_radius=8)
-            pygame.draw.rect(surface, st.color, rect, width=4, border_radius=8)
-            inner = rect.inflate(-10, -10)
-            pygame.draw.rect(surface, st.color, inner, width=1, border_radius=5)
+            pop = 1.6 - 0.6 * ease_out_back(min(1.0, st.elapsed / 0.18))
+            zoom = round(pop * 12) / 12
+            fade = max(0.0, min(1.0, (st.duration - st.elapsed) / 0.2))
             if font is not None:
-                txt = font.render(st.label, True, st.color)
-                surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
+                self._draw_impression(surface, font, st, zoom, int(255 * round(fade * 5) / 5))
 
         for p in self.particles:
             ratio = max(0.2, p.life / p.max_life)
             sz = max(2, int(p.size * ratio))
             r = pygame.Rect(int(p.x) - sz // 2, int(p.y) - sz // 2, sz, sz)
-            pygame.draw.rect(surface, p.color, r, border_radius=2)
+            gfx.rect(surface, p.color, r, border_radius=2)
+
+    @staticmethod
+    def _draw_impression(cv: gfx.Canvas, font: UIFont, st: StampEffect, zoom: float, alpha: int) -> None:
+        """Rubber stamp impression, slightly tilted like a real one."""
+        txt = font.render(st.label, True, st.color)
+        w, h = txt.get_width() + 44, 54
+
+        def paint(sub: gfx.Canvas) -> None:
+            box = pygame.Rect(0, 0, w, h)
+            gfx.rect(sub, (250, 245, 233), box, border_radius=9)
+            gfx.rect(sub, st.color, box.inflate(-4, -4), width=3, border_radius=7)
+            gfx.rect(sub, st.color, box.inflate(-14, -14), width=1, border_radius=4)
+            sub.blit(txt, (box.centerx - txt.get_width() // 2, box.centery - txt.get_height() // 2))
+
+        key = ("impression", tr(st.label), st.color, zoom)
+        gfx.rotated(cv, key, (w, h), (st.x, st.y), 8.0, paint, alpha, zoom)

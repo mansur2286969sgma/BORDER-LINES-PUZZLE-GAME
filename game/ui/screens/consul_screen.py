@@ -4,6 +4,7 @@ from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.campaigns.consul import ConsulDecisionOutcome, ConsulSession
 from game.constants import (
     COLOR_ACCENT_BLUE,
@@ -24,6 +25,8 @@ from game.constants import (
     COLOR_SUCCESS_DARK,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
+    COLOR_TEXT_TEAL,
+    COLOR_TEXT_VIOLET,
     DECISION_APPROVE,
     DECISION_DENY,
     DECISION_REQUEST_DOC,
@@ -40,10 +43,10 @@ from game.constants import (
     SCREEN_WIDTH,
 )
 from game.core.models import ENTRY_LABELS, ENTRY_TO_DOC, ConsulShiftSpec
-from game.ui.drawing import draw_flag, draw_portrait
+from game.ui.drawing import draw_backdrop, draw_flag, draw_portrait
 from game.ui.effects import ParticleSystem, ease_out_cubic
 from game.ui.screens import BaseScreen
-from game.ui.theme import draw_text_wrapped
+from game.ui.theme import draw_text_wrapped, fit_text
 from game.ui.widgets import Button, DocumentCard, Panel, Tooltip
 
 if TYPE_CHECKING:
@@ -118,7 +121,7 @@ class ConsulScreen(BaseScreen):
                 "Rulebook [Tab]",
                 on_click=self._toggle_rulebook,
                 bg_color=COLOR_ACCENT_PURPLE,
-                tooltip="Slide the Consular Rulebook panel in or out.",
+                tooltip="Slide the rulebook panel in or out.",
             ),
             Button(
                 pygame.Rect(SCREEN_WIDTH - 225, 11, 105, 36),
@@ -206,8 +209,8 @@ class ConsulScreen(BaseScreen):
         if not self.session or not self.session.current_applicant:
             return
         app_case = self.session.current_applicant
-        desk_x = 325
-        desk_y = 92
+        desk_x = 336
+        desk_y = 94
         card_w = 278
         card_h = 172
         gap_x = 18
@@ -407,9 +410,9 @@ class ConsulScreen(BaseScreen):
         for b in self.stamp_buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the Consular Booth: applicant window, inspection desk with paper cards, stamps, and rulebook."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
         if not self.session:
             return
 
@@ -418,37 +421,34 @@ class ConsulScreen(BaseScreen):
         dest_spec = self.app.db.countries[sh.destination]
 
         # 1. Top status bar
-        pygame.draw.rect(surface, COLOR_BG_DARK, pygame.Rect(0, 0, SCREEN_WIDTH, 58))
-        pygame.draw.line(surface, COLOR_BORDER, (0, 58), (SCREEN_WIDTH, 58), 2)
+        gfx.rect(surface, COLOR_BG_DARK, pygame.Rect(0, 0, SCREEN_WIDTH, 58))
+        gfx.line(surface, COLOR_BORDER, (0, 58), (SCREEN_WIDTH, 58), 2)
 
         f_hdr = self.app.fonts.get(19, bold=True)
         f_stat = self.app.fonts.get(16, bold=True)
         f_small = self.app.fonts.get(13)
         f_bold = self.app.fonts.get(14, bold=True)
 
-        title_s = f_hdr.render(sh.title, True, COLOR_ACCENT_GOLD)
-        while title_s.get_width() > 316 and f_hdr.get_height() > 12:
-            f_hdr = self.app.fonts.get(max(12, f_hdr.get_height() - 4), bold=True)
-            title_s = f_hdr.render(sh.title, True, COLOR_ACCENT_GOLD)
+        title_s = f_hdr.render(fit_text(sh.title, f_hdr, 312), True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (20, 17))
 
         # Day & Queue counter
         q_box = pygame.Rect(340, 10, 210, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, q_box, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, q_box, border_radius=6)
         q_num = min(self.session.current_index + 1, len(self.session.queue))
         q_s = f_stat.render(f"Day {sh.current_day}  •  Applicant {q_num}/{len(self.session.queue)}", True, COLOR_TEXT_MAIN)
         surface.blit(q_s, (q_box.centerx - q_s.get_width() // 2, q_box.centery - q_s.get_height() // 2))
 
         # Strikes counter
         st_box = pygame.Rect(560, 10, 160, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, st_box, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, st_box, border_radius=6)
         st_col = COLOR_DANGER if self.session.strikes > 0 else COLOR_TEXT_MUTED
         st_s = f_stat.render(f"STRIKES: {self.session.strikes}/{sh.max_strikes}", True, st_col)
         surface.blit(st_s, (st_box.centerx - st_s.get_width() // 2, st_box.centery - st_s.get_height() // 2))
 
         # Pay / Timer counter
         pay_box = pygame.Rect(730, 10, 170, 38)
-        pygame.draw.rect(surface, COLOR_BG_PANEL, pay_box, border_radius=6)
+        gfx.rect(surface, COLOR_BG_PANEL, pay_box, border_radius=6)
         if sh.time_limit_seconds > 0:
             t_left = int(self.session.time_remaining)
             pay_txt = f"Pay: ${self.session.earnings} • {t_left}s"
@@ -491,8 +491,8 @@ class ConsulScreen(BaseScreen):
 
             # Speech bubble
             bubble_rect = pygame.Rect(30, 386, 262, 108)
-            pygame.draw.rect(surface, COLOR_BG_DARK, bubble_rect, border_radius=8)
-            pygame.draw.rect(surface, COLOR_BORDER, bubble_rect, width=1, border_radius=8)
+            gfx.rect(surface, COLOR_BG_DARK, bubble_rect, border_radius=8)
+            gfx.rect(surface, COLOR_BORDER, bubble_rect, width=1, border_radius=8)
             draw_text_wrapped(
                 surface,
                 f"\"{app_case.dialogue}\"",
@@ -505,8 +505,8 @@ class ConsulScreen(BaseScreen):
             # Notice board / directive announcement if present
             if sh.announcement:
                 notice_rect = pygame.Rect(30, 506, 262, 180)
-                pygame.draw.rect(surface, (52, 42, 34), notice_rect, border_radius=8)
-                pygame.draw.rect(surface, COLOR_ACCENT_GOLD, notice_rect, width=2, border_radius=8)
+                gfx.rect(surface, (52, 42, 34), notice_rect, border_radius=8)
+                gfx.rect(surface, COLOR_ACCENT_GOLD, notice_rect, width=2, border_radius=8)
                 n_hdr = f_bold.render("MINISTRY NOTICE BOARD", True, COLOR_ACCENT_GOLD)
                 surface.blit(n_hdr, (notice_rect.x + 12, notice_rect.y + 8))
                 draw_text_wrapped(
@@ -519,7 +519,7 @@ class ConsulScreen(BaseScreen):
                 )
             else:
                 tip_rect = pygame.Rect(30, 514, 262, 165)
-                pygame.draw.rect(surface, COLOR_BG_DARK, tip_rect, border_radius=8)
+                gfx.rect(surface, COLOR_BG_DARK, tip_rect, border_radius=8)
                 draw_text_wrapped(
                     surface,
                     "INSPECTION TIP:\nClick any suspicious field on the paper cards (name, expiry, country, balance, or missing stamp) to highlight discrepancies in red before stamping!",
@@ -531,13 +531,14 @@ class ConsulScreen(BaseScreen):
 
         # 3. Center Panel: Top-Down Consular Inspection Desk
         desk_rect = pygame.Rect(314, 68, SCREEN_WIDTH - 330, SCREEN_HEIGHT - 152)
-        pygame.draw.rect(surface, COLOR_DESK_WOOD, desk_rect, border_radius=10)
-        mat_rect = desk_rect.inflate(-14, -14)
-        pygame.draw.rect(surface, COLOR_DESK_MAT, mat_rect, border_radius=8)
-        pygame.draw.rect(surface, COLOR_BORDER, desk_rect, width=2, border_radius=10)
+        gfx.shadow(surface, desk_rect, radius=12, blur=14)
+        gfx.gradient(surface, desk_rect, (124, 87, 60), COLOR_DESK_WOOD, radius=12)
+        mat_rect = desk_rect.inflate(-16, -16)
+        gfx.gradient(surface, mat_rect, (43, 88, 92), COLOR_DESK_MAT, radius=8)
+        gfx.rect(surface, (70, 116, 118), mat_rect.inflate(-10, -10), width=1, border_radius=6)
 
         hovered_tip = ""
-        mouse_pos = pygame.mouse.get_pos()
+        mouse_pos = self.app.mouse_pos()
 
         for card in self.doc_cards:
             card.draw(
@@ -552,15 +553,21 @@ class ConsulScreen(BaseScreen):
 
         # Feedback toast banner on top of desk if recent decision occurred
         if self.feedback_banner is not None:
-            fb_rect = pygame.Rect(334, desk_rect.bottom - 74, 560, 62)
+            fb_rect = pygame.Rect(334, desk_rect.bottom - 92, 562, 76)
             fb_col = COLOR_SUCCESS_DARK if self.feedback_banner.correct else COLOR_DANGER_DARK
-            pygame.draw.rect(surface, fb_col, fb_rect, border_radius=8)
-            pygame.draw.rect(surface, COLOR_TEXT_MAIN, fb_rect, width=2, border_radius=8)
+            gfx.shadow(surface, fb_rect, radius=8, blur=10)
+            gfx.rect(surface, fb_col, fb_rect, border_radius=8)
+            gfx.rect(surface, COLOR_ACCENT_GOLD, fb_rect, width=1, border_radius=8)
             t_fb = f_bold.render(self.feedback_banner.feedback_title, True, COLOR_TEXT_MAIN)
             surface.blit(t_fb, (fb_rect.x + 12, fb_rect.y + 8))
             if self.feedback_banner.feedback_details:
-                d_fb = f_small.render(self.feedback_banner.feedback_details[0][:75], True, COLOR_TEXT_MAIN)
-                surface.blit(d_fb, (fb_rect.x + 12, fb_rect.y + 32))
+                draw_text_wrapped(
+                    surface,
+                    self.feedback_banner.feedback_details[0],
+                    f_small,
+                    COLOR_TEXT_MAIN,
+                    pygame.Rect(fb_rect.x + 14, fb_rect.y + 30, fb_rect.width - 28, 40),
+                )
 
         # 4. Bottom Stamp Bar
         for b in self.stamp_buttons:
@@ -594,7 +601,7 @@ class ConsulScreen(BaseScreen):
                 y_cursor += 8
 
             # Quick reference table of relations
-            pygame.draw.line(
+            gfx.line(
                 surface,
                 COLOR_BORDER,
                 (rb_rect.x + 14, y_cursor + 4),
@@ -614,8 +621,8 @@ class ConsulScreen(BaseScreen):
                 groups.setdefault(entry, []).append(cspec.short_code)
             group_colors = {
                 "visa_free": COLOR_SUCCESS,
-                "eta": COLOR_ACCENT_TEAL,
-                "e_visa": COLOR_ACCENT_PURPLE,
+                "eta": COLOR_TEXT_TEAL,
+                "e_visa": COLOR_TEXT_VIOLET,
                 "visa_required": COLOR_ACCENT_ORANGE,
             }
             for entry in ("visa_required", "eta", "e_visa", "visa_free"):
@@ -648,16 +655,14 @@ class ConsulScreen(BaseScreen):
         elif hovered_tip:
             self.tooltip.draw(surface, hovered_tip, mouse_pos, self.app.fonts)
 
-    def _draw_intro_modal(self, surface: pygame.Surface) -> None:
+    def _draw_intro_modal(self, surface: gfx.Canvas) -> None:
         if not self.session:
             return
         sh = self.session.shift
-        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((10, 14, 22, 195))
-        surface.blit(overlay, (0, 0))
+        surface.dim()
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 340, 110, 680, 480)
-        modal = Panel(box, title=f"CONSULAR SHIFT BRIEFING — {sh.title.upper()}")
+        modal = Panel(box, title=f"SHIFT BRIEFING — {sh.title.upper()}")
         modal.draw(surface, self.app.fonts)
 
         f_sub = self.app.fonts.get(18, bold=True)
@@ -677,10 +682,10 @@ class ConsulScreen(BaseScreen):
         )
 
         rules_box = pygame.Rect(box.x + 28, box.y + 225, box.width - 56, 170)
-        pygame.draw.rect(surface, COLOR_BG_DARK, rules_box, border_radius=8)
-        pygame.draw.rect(surface, COLOR_ACCENT_TEAL, rules_box, width=1, border_radius=8)
+        gfx.rect(surface, COLOR_BG_DARK, rules_box, border_radius=8)
+        gfx.rect(surface, COLOR_ACCENT_TEAL, rules_box, width=1, border_radius=8)
 
-        r_hdr = f_bold.render("SHIFT STANDING ORDERS:", True, COLOR_ACCENT_TEAL)
+        r_hdr = f_bold.render("SHIFT STANDING ORDERS:", True, COLOR_TEXT_TEAL)
         surface.blit(r_hdr, (rules_box.x + 14, rules_box.y + 10))
         ry = rules_box.y + 36
         for line in sh.active_rules_summary:
@@ -695,10 +700,8 @@ class ConsulScreen(BaseScreen):
 
         self.intro_start_btn.draw(surface, self.app.fonts)
 
-    def _draw_deny_modal(self, surface: pygame.Surface) -> None:
-        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((10, 14, 22, 185))
-        surface.blit(overlay, (0, 0))
+    def _draw_deny_modal(self, surface: gfx.Canvas) -> None:
+        surface.dim()
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 250, 135, 500, 448)
         modal = Panel(box, title="SELECT OFFICIAL DENIAL REASON")
@@ -708,10 +711,8 @@ class ConsulScreen(BaseScreen):
             b.draw(surface, self.app.fonts)
         self.cancel_deny_btn.draw(surface, self.app.fonts)
 
-    def _draw_pause_modal(self, surface: pygame.Surface) -> None:
-        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((10, 14, 22, 195))
-        surface.blit(overlay, (0, 0))
+    def _draw_pause_modal(self, surface: gfx.Canvas) -> None:
+        surface.dim()
 
         box = pygame.Rect(SCREEN_WIDTH // 2 - 200, 200, 400, 330)
         modal = Panel(box, title="SHIFT PAUSED")

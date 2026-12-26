@@ -4,6 +4,8 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import pygame
 
+from game.ui import gfx
+from game.ui.theme import UIFont
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
@@ -21,8 +23,8 @@ from game.constants import (
     DOC_HEADER_COLORS,
 )
 from game.core.models import CountrySpec, DocumentInstance, DocumentSpec, PortraitSpec
-from game.ui.drawing import draw_flag, draw_official_seal, draw_portrait
-from game.ui.theme import FontBank, wrap_text
+from game.ui.drawing import draw_flag, draw_guilloche, draw_official_seal, draw_portrait
+from game.ui.theme import FontBank, fit_text, wrap_text
 
 
 class Button:
@@ -73,47 +75,41 @@ class Button:
         target = 1.0 if (self.hovered and self.enabled) else 0.0
         self.hover_anim += (target - self.hover_anim) * min(1.0, dt * 14.0)
 
-    def draw(self, surface: pygame.Surface, fonts: FontBank) -> None:
-        """Render the button with drop shadow, rounded corners, and hover tint."""
-        offset_y = 2 if (self.pressed and self.enabled) else 0
-        draw_rect = self.rect.move(0, offset_y)
-
-        # Shadow
-        shadow_rect = self.rect.move(0, 3)
-        pygame.draw.rect(surface, COLOR_SHADOW, shadow_rect, border_radius=8)
+    def draw(self, surface: gfx.Canvas, fonts: FontBank) -> None:
+        """Render the button: soft shadow, gentle gradient, one highlight line, hover lift."""
+        lift = -round(2 * self.hover_anim) if self.enabled else 0
+        r = self.rect.move(0, 2 if (self.pressed and self.enabled) else lift)
 
         if self.enabled:
-            boost = int(24 * self.hover_anim)
-            col = (
-                min(255, self.bg_color[0] + boost),
-                min(255, self.bg_color[1] + boost),
-                min(255, self.bg_color[2] + boost),
-            )
-            border_col = COLOR_ACCENT_GOLD if self.hover_anim > 0.5 else COLOR_BORDER
+            # The hover animation is quantized so that only a few gradients are cached
+            boost = round(self.hover_anim * 4) * 5
+            top = tuple(min(255, c + 16 + boost) for c in self.bg_color)
+            bottom = tuple(max(0, c - 8 + boost) for c in self.bg_color)
+            gfx.shadow(surface, r, radius=9, blur=8, dy=4, alpha=95)
+            gfx.gradient(surface, r, top, bottom, radius=9)
+            light = tuple(min(255, c + 32 + boost) for c in self.bg_color)
+            gfx.line(surface, light, (r.x + 9, r.y + 1), (r.right - 9, r.y + 1))
+            if self.hover_anim > 0.5:
+                gfx.rect(surface, COLOR_ACCENT_GOLD, r, width=1, border_radius=9)
         else:
-            col = (52, 60, 74)
-            border_col = (70, 78, 92)
+            gfx.rect(surface, (37, 54, 78), r, border_radius=9)
+            gfx.rect(surface, (52, 71, 98), r, width=1, border_radius=9)
 
-        pygame.draw.rect(surface, col, draw_rect, border_radius=8)
-        pygame.draw.rect(surface, border_col, draw_rect, width=2, border_radius=8)
-
-        fg = self.text_color if self.enabled else (130, 140, 155)
-        max_w = self.rect.width - 14
+        fg = self.text_color if self.enabled else (126, 142, 164)
+        max_w = r.width - 16
         if self.subtitle:
             s_main = self._fit(fonts, self.text, 16, max_w, fg)
-            s_sub = self._fit(fonts, self.subtitle, 13, max_w, COLOR_ACCENT_GOLD if self.enabled else fg, bold=False)
-            surface.blit(s_main, (draw_rect.centerx - s_main.get_width() // 2, draw_rect.top + 7))
-            surface.blit(s_sub, (draw_rect.centerx - s_sub.get_width() // 2, draw_rect.bottom - s_sub.get_height() - 6))
+            sub_col = (255, 232, 184) if self.enabled else (104, 120, 144)
+            if self.enabled and sum(self.text_color) < 300:
+                sub_col = self.text_color
+            s_sub = self._fit(fonts, self.subtitle, 13, max_w, sub_col, bold=False)
+            gap = -3
+            y = r.centery - (s_main.get_height() + s_sub.get_height() + gap) // 2
+            surface.blit(s_main, (r.centerx - s_main.get_width() // 2, y))
+            surface.blit(s_sub, (r.centerx - s_sub.get_width() // 2, y + s_main.get_height() + gap))
         else:
             s_main = self._fit(fonts, self.text, 17, max_w, fg)
-            surface.blit(
-                s_main,
-                (
-                    draw_rect.centerx - s_main.get_width() // 2,
-                    draw_rect.centery - s_main.get_height() // 2,
-                ),
-            )
-
+            surface.blit(s_main, (r.centerx - s_main.get_width() // 2, r.centery - s_main.get_height() // 2))
 
     @staticmethod
     def _fit(
@@ -123,7 +119,7 @@ class Button:
         max_w: int,
         color: Tuple[int, int, int],
         bold: bool = True,
-    ) -> pygame.Surface:
+    ) -> gfx.Text:
         """Render text, shrinking the font (down to 11px) until it fits max_w."""
         surf = fonts.get(size, bold=bold).render(text, True, color)
         while surf.get_width() > max_w and size > 11:
@@ -147,23 +143,20 @@ class Panel:
         self.bg_color = bg_color
         self.border_color = border_color
 
-    def draw(self, surface: pygame.Surface, fonts: FontBank) -> None:
-        """Render panel background, shadow, and optional header bar."""
-        pygame.draw.rect(surface, COLOR_SHADOW, self.rect.move(0, 4), border_radius=10)
-        pygame.draw.rect(surface, self.bg_color, self.rect, border_radius=10)
+    def draw(self, surface: gfx.Canvas, fonts: FontBank) -> None:
+        """Render the panel: soft shadow, gradient body, title with a thin gold rule."""
+        top = tuple(min(255, c + 7) for c in self.bg_color)
+        bottom = tuple(max(0, c - 5) for c in self.bg_color)
+        gfx.shadow(surface, self.rect, radius=12, blur=16, dy=6)
+        gfx.gradient(surface, self.rect, top, bottom, radius=12)
+        gfx.rect(surface, self.border_color, self.rect, width=1, border_radius=12)
         if self.title:
-            header_rect = pygame.Rect(self.rect.x, self.rect.y, self.rect.width, 36)
-            pygame.draw.rect(
-                surface,
-                COLOR_BG_DARK,
-                header_rect,
-                border_top_left_radius=10,
-                border_top_right_radius=10,
-            )
             f_hdr = fonts.get(16, bold=True)
-            t_surf = f_hdr.render(self.title, True, COLOR_ACCENT_GOLD)
-            surface.blit(t_surf, (header_rect.x + 14, header_rect.centery - t_surf.get_height() // 2))
-        pygame.draw.rect(surface, self.border_color, self.rect, width=2, border_radius=10)
+            t_surf = f_hdr.render(fit_text(self.title, f_hdr, self.rect.width - 30), True, COLOR_ACCENT_GOLD)
+            surface.blit(t_surf, (self.rect.x + 15, self.rect.y + 19 - t_surf.get_height() // 2))
+            y = self.rect.y + 36
+            gfx.line(surface, COLOR_BORDER, (self.rect.x + 14, y), (self.rect.right - 14, y))
+            gfx.line(surface, COLOR_ACCENT_GOLD, (self.rect.x + 14, y), (self.rect.x + 60, y), 2)
 
 
 class Slider:
@@ -213,7 +206,7 @@ class Slider:
         if self.on_change:
             self.on_change(self.value)
 
-    def draw(self, surface: pygame.Surface, fonts: FontBank) -> None:
+    def draw(self, surface: gfx.Canvas, fonts: FontBank) -> None:
         """Render label, percentage, track, and thumb."""
         f_lbl = fonts.get(16, bold=True)
         pct = int(round(((self.value - self.min_val) / max(0.001, self.max_val - self.min_val)) * 100))
@@ -221,20 +214,20 @@ class Slider:
         surface.blit(lbl_surf, (self.rect.x, self.rect.y))
 
         track = self._track_rect()
-        pygame.draw.rect(surface, COLOR_BG_DARK, track, border_radius=5)
+        gfx.rect(surface, COLOR_BG_DARK, track, border_radius=5)
         ratio = (self.value - self.min_val) / max(0.001, self.max_val - self.min_val)
         fill_w = int(track.width * max(0.0, min(1.0, ratio)))
         if fill_w > 0:
-            pygame.draw.rect(
+            gfx.rect(
                 surface,
                 COLOR_ACCENT_BLUE,
                 pygame.Rect(track.x, track.y, fill_w, track.height),
                 border_radius=5,
             )
-        pygame.draw.rect(surface, COLOR_BORDER, track, width=1, border_radius=5)
+        gfx.rect(surface, COLOR_BORDER, track, width=1, border_radius=5)
         thumb_x = track.x + fill_w
-        pygame.draw.circle(surface, COLOR_ACCENT_GOLD, (thumb_x, track.centery), 9)
-        pygame.draw.circle(surface, COLOR_BG_DARK, (thumb_x, track.centery), 9, width=2)
+        gfx.circle(surface, COLOR_ACCENT_GOLD, (thumb_x, track.centery), 9)
+        gfx.circle(surface, COLOR_BG_DARK, (thumb_x, track.centery), 9, width=2)
 
 
 class Tooltip:
@@ -242,7 +235,7 @@ class Tooltip:
 
     def draw(
         self,
-        surface: pygame.Surface,
+        surface: gfx.Canvas,
         text: str,
         pos: Tuple[int, int],
         fonts: FontBank,
@@ -262,9 +255,9 @@ class Tooltip:
         y = min(sh - h - 10, max(10, pos[1] + 14))
         box = pygame.Rect(x, y, w, h)
 
-        pygame.draw.rect(surface, COLOR_SHADOW, box.move(2, 3), border_radius=6)
-        pygame.draw.rect(surface, (20, 26, 36), box, border_radius=6)
-        pygame.draw.rect(surface, COLOR_ACCENT_GOLD, box, width=1, border_radius=6)
+        gfx.shadow(surface, box, radius=7, blur=9, dy=3)
+        gfx.rect(surface, COLOR_BG_DARK, box, border_radius=7)
+        gfx.rect(surface, COLOR_ACCENT_GOLD, box, width=1, border_radius=7)
 
         cy = box.top + 7
         for line in lines:
@@ -313,7 +306,7 @@ class DocumentCard:
 
     def draw(
         self,
-        surface: pygame.Surface,
+        surface: gfx.Canvas,
         fonts: FontBank,
         flagged_fields: Optional[Set[Tuple[str, str]]] = None,
         current_day: int = 1,
@@ -323,13 +316,14 @@ class DocumentCard:
         flags = flagged_fields or set()
 
         # Shadow & paper base
-        pygame.draw.rect(surface, COLOR_SHADOW, self.rect.move(3, 4), border_radius=8)
-        pygame.draw.rect(surface, COLOR_BG_CARD, self.rect, border_radius=8)
+        gfx.shadow(surface, self.rect, radius=8, blur=9, dy=4, alpha=120)
+        gfx.gradient(surface, self.rect, (253, 249, 240), (242, 234, 216), radius=8)
+        draw_guilloche(surface, pygame.Rect(self.rect.x, self.rect.y + 30, self.rect.width, self.rect.height - 32))
 
         # Colored header bar
         hdr_color = DOC_HEADER_COLORS.get(self.doc.doc_type, (60, 80, 110))
         hdr_rect = pygame.Rect(self.rect.x, self.rect.y, self.rect.width, 30)
-        pygame.draw.rect(
+        gfx.rect(
             surface,
             hdr_color,
             hdr_rect,
@@ -337,7 +331,6 @@ class DocumentCard:
             border_top_right_radius=8,
         )
 
-        f_hdr = fonts.get(14, bold=True)
         f_lbl = fonts.get(12, bold=False)
         f_val = fonts.get(13, bold=True)
         f_mono = fonts.get(11, bold=True, mono=True)
@@ -349,12 +342,15 @@ class DocumentCard:
             issuer = self.engine.doc_issuer(self.doc.doc_type, self.doc.target_country)
             if self.doc.doc_type == "passport" and self.doc.nationality in self.countries:
                 title = f"{self.countries[self.doc.nationality].name} Passport"
-        title_max = hdr_rect.width - 50
+        title_max = hdr_rect.width - (14 if self.compact else 50)
         size = 13 if self.compact else 14
         title_surf = fonts.get(size, bold=True).render(title.upper(), True, COLOR_TEXT_MAIN)
         while title_surf.get_width() > title_max and size > 9:
             size -= 1
             title_surf = fonts.get(size, bold=True).render(title.upper(), True, COLOR_TEXT_MAIN)
+        if title_surf.get_width() > title_max:
+            f_title = fonts.get(size, bold=True)
+            title_surf = f_title.render(fit_text(title.upper(), f_title, title_max), True, COLOR_TEXT_MAIN)
         surface.blit(title_surf, (hdr_rect.x + 8, hdr_rect.centery - title_surf.get_height() // 2))
         if self.compact:
             f_lbl = fonts.get(11, bold=False)
@@ -362,7 +358,7 @@ class DocumentCard:
 
         # Optional small flag in header
         flag_cid = self.doc.target_country or self.doc.nationality
-        if flag_cid in self.countries:
+        if flag_cid in self.countries and not self.compact:
             f_rect = pygame.Rect(hdr_rect.right - 34, hdr_rect.y + 6, 26, 17)
             draw_flag(surface, f_rect, self.countries[flag_cid].flag)
 
@@ -439,8 +435,8 @@ class DocumentCard:
             )
         if self.compact:
             rows = [r for r in rows if r[0] != "owner_name"]
-        label_w = 54 if self.compact else 62
-        row_step = 21 if (self.compact or (len(rows) >= 4 and self.rect.height < 170)) else 24
+        label_w = 48 if self.compact else 62
+        row_step = 21 if self.compact else 19 if (len(rows) >= 4 and self.rect.height < 170) else 24
 
         row_w = self.rect.right - content_x - 8
         for f_key, lbl, val, tip in rows:
@@ -449,8 +445,8 @@ class DocumentCard:
 
             is_flagged = (self.doc.doc_type, f_key) in flags
             if is_flagged:
-                pygame.draw.rect(surface, (254, 215, 215), r_rect, border_radius=4)
-                pygame.draw.rect(surface, COLOR_DANGER, r_rect, width=1, border_radius=4)
+                gfx.rect(surface, (254, 215, 215), r_rect, border_radius=4)
+                gfx.rect(surface, COLOR_DANGER, r_rect, width=1, border_radius=4)
 
             lbl_s = f_lbl.render(lbl, True, (100, 110, 125))
             surface.blit(lbl_s, (r_rect.x + 2, r_rect.y + 3))
@@ -458,7 +454,7 @@ class DocumentCard:
             val_color = COLOR_DANGER if is_flagged else COLOR_TEXT_INK
             if f_key == "expiry_day" and self.doc.expiry_day < current_day and not self.interactive_fields:
                 val_color = COLOR_DANGER
-            val_s = f_val.render(val, True, val_color)
+            val_s = f_val.render(fit_text(val, f_val, r_rect.width - label_w), True, val_color)
             surface.blit(val_s, (r_rect.x + label_w, r_rect.y + 2))
             content_y += row_step
 
@@ -469,11 +465,11 @@ class DocumentCard:
         if not self.doc_spec.requires_stamp:
             badge = f_mono.render("ONLINE", True, (60, 110, 170))
             b_rect = badge.get_rect(center=stamp_rect.center)
-            pygame.draw.rect(surface, (220, 232, 246), b_rect.inflate(10, 8), border_radius=4)
-            pygame.draw.rect(surface, (60, 110, 170), b_rect.inflate(10, 8), width=1, border_radius=4)
+            gfx.rect(surface, (220, 232, 246), b_rect.inflate(10, 8), border_radius=4)
+            gfx.rect(surface, (60, 110, 170), b_rect.inflate(10, 8), width=1, border_radius=4)
             surface.blit(badge, b_rect)
             self._draw_signature(surface, f_lbl, issuer)
-            pygame.draw.rect(surface, (160, 152, 138), self.rect, width=2, border_radius=8)
+            gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=8)
             return
         self.field_rects["stamped"] = (
             stamp_rect,
@@ -481,36 +477,32 @@ class DocumentCard:
         )
         stamp_flagged = (self.doc.doc_type, "stamped") in flags
         if stamp_flagged:
-            pygame.draw.rect(surface, (254, 215, 215), stamp_rect, border_radius=5)
-            pygame.draw.rect(surface, COLOR_DANGER, stamp_rect, width=2, border_radius=5)
+            gfx.rect(surface, (254, 215, 215), stamp_rect, border_radius=5)
+            gfx.rect(surface, COLOR_DANGER, stamp_rect, width=2, border_radius=5)
 
         if self.doc.stamped:
             draw_official_seal(
                 surface,
                 stamp_rect.center,
-                16,
+                17,
                 self.doc_spec.short_name,
                 hdr_color,
                 f_mono,
             )
         else:
-            pygame.draw.rect(surface, (190, 180, 165), stamp_rect, width=1, border_radius=4)
+            gfx.rect(surface, (196, 160, 150), stamp_rect, width=1, border_radius=4)
             no_s = f_mono.render("NO STAMP", True, (165, 95, 95))
             surface.blit(no_s, (stamp_rect.centerx - no_s.get_width() // 2, stamp_rect.centery - no_s.get_height() // 2))
 
         self._draw_signature(surface, f_lbl, issuer)
-        pygame.draw.rect(surface, (160, 152, 138), self.rect, width=2, border_radius=8)
+        gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=8)
 
-    def _draw_signature(self, surface: pygame.Surface, font: pygame.font.Font, issuer: str) -> None:
+    def _draw_signature(self, surface: gfx.Canvas, font: UIFont, issuer: str) -> None:
         """Signature line with the issuing authority on the bottom-left."""
         if self.compact:
             return
         sig_y = self.rect.bottom - 14
-        pygame.draw.line(surface, (170, 165, 155), (self.rect.x + 12, sig_y), (self.rect.right - 102, sig_y), 1)
+        gfx.line(surface, (170, 165, 155), (self.rect.x + 12, sig_y), (self.rect.right - 102, sig_y), 1)
         max_w = self.rect.width - 116
-        txt = issuer
-        sig_txt = font.render(txt, True, (120, 125, 135))
-        while sig_txt.get_width() > max_w and len(txt) > 4:
-            txt = txt[:-2]
-            sig_txt = font.render(txt + ".", True, (120, 125, 135))
-        surface.blit(sig_txt, (self.rect.x + 12, sig_y - 15))
+        sig_txt = font.render(fit_text(issuer, font, max_w), True, (120, 125, 135))
+        surface.blit(sig_txt, (self.rect.x + 12, sig_y - 19))

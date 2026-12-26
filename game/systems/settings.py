@@ -1,9 +1,10 @@
 """Settings model for sound volume, mute, fullscreen, and UI scaling."""
 
-from dataclasses import dataclass
-from typing import Any, Dict
+from dataclasses import dataclass, field
+from typing import Any, Dict, Tuple
 
-from game.constants import DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME
+from game.constants import DEFAULT_MUSIC_VOLUME, DEFAULT_RESOLUTION, DEFAULT_SFX_VOLUME, RESOLUTIONS
+from game.i18n import LANGUAGES, default_language
 
 
 @dataclass
@@ -14,7 +15,9 @@ class GameSettings:
     music_volume: float = DEFAULT_MUSIC_VOLUME
     muted: bool = False
     fullscreen: bool = False
+    resolution: Tuple[int, int] = DEFAULT_RESOLUTION
     ui_scale: float = 1.0
+    language: str = field(default_factory=default_language)
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize settings to a JSON-friendly dictionary."""
@@ -24,6 +27,8 @@ class GameSettings:
             "muted": bool(self.muted),
             "fullscreen": bool(self.fullscreen),
             "ui_scale": round(float(self.ui_scale), 2),
+            "language": self.language,
+            "resolution": list(self.resolution),
         }
 
     @classmethod
@@ -37,12 +42,20 @@ class GameSettings:
             muted = bool(raw.get("muted", False))
             fullscreen = bool(raw.get("fullscreen", False))
             ui_scale = max(0.85, min(1.25, float(raw.get("ui_scale", 1.0))))
+            language = raw.get("language")
+            if language not in LANGUAGES:
+                language = default_language()
+            resolution = tuple(raw.get("resolution", DEFAULT_RESOLUTION))
+            if resolution not in RESOLUTIONS:
+                resolution = DEFAULT_RESOLUTION
             return cls(
                 sfx_volume=sfx,
                 music_volume=music,
                 muted=muted,
                 fullscreen=fullscreen,
                 ui_scale=ui_scale,
+                language=language,
+                resolution=resolution,
             )
         except (ValueError, TypeError):
             return cls()

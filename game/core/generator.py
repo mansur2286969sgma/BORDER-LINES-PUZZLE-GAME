@@ -48,6 +48,26 @@ NAMES_BY_COUNTRY: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]] = {
     "uae": (("Ahmed", "Fatima", "Khalid", "Mariam", "Saeed"), ("Al Mansouri", "Al Hashimi", "Al Nuaimi", "Al Ketbi")),
 }
 
+# First names of women: portraits and Kazakh surnames (-ov / -ova) follow them
+WOMEN: frozenset = frozenset(
+    "Aidana Dana Aruzhan Saule Zhanna Madina Aigerim Emily Madison Olivia Li Mei Xiu Yuki Haruka Aoi Sakura "
+    "Minji Jisoo Yuna Amelia Isla Hannah Lea Camille Chloe Manon Giulia Chiara Lucia Martina Sofia "
+    "Zeynep Elif Fatima Mariam".split()
+)
+
+
+def is_woman(full_name: str) -> bool:
+    """True if the first name is in the list of women's names."""
+    return full_name.split(" ", 1)[0] in WOMEN
+
+
+def match_surname(full_name: str) -> str:
+    """Give a Kazakh surname the right ending: Timur Akhmetov, Dana Akhmetova."""
+    if is_woman(full_name):
+        return full_name + "a" if full_name.endswith(("ov", "ev")) else full_name
+    return full_name[:-1] if full_name.endswith(("ova", "eva")) else full_name
+
+
 # Letter swaps used to forge a slightly different first name (Aidana -> Aydana)
 FORGERY_SWAPS: Tuple[Tuple[str, str], ...] = (
     ("i", "y"), ("y", "i"), ("a", "e"), ("o", "u"), ("k", "c"), ("e", "a"), ("u", "o"),
@@ -183,6 +203,8 @@ class ApplicantGenerator:
             if name not in used:
                 break
             name = f"{rng.choice(firsts)} {rng.choice(lasts)}"
+        if origin == "kazakhstan":
+            name = match_surname(name)
         used.add(name)
         return name
 
@@ -262,13 +284,14 @@ class ApplicantGenerator:
         if target_error != REASON_VALID:
             self._inject_error(rng=rng, docs=docs, target_error=target_error, shift=shift, origin=origin)
 
+        woman = is_woman(name)
         portrait = PortraitSpec(
             skin_color=rng.choice(SKIN_TONES),
             hair_color=rng.choice(HAIR_COLORS),
             shirt_color=rng.choice(SHIRT_COLORS),
-            hair_style=rng.randint(0, 3),
+            hair_style=rng.randint(0, 1) + (2 if woman else 0),
             has_glasses=rng.random() < 0.35,
-            has_mustache=rng.random() < 0.25,
+            has_mustache=rng.random() < 0.3 and not woman,
             eye_style=rng.randint(0, 2),
         )
 

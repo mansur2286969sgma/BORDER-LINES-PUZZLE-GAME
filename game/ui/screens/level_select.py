@@ -4,6 +4,7 @@ from typing import List, TYPE_CHECKING
 
 import pygame
 
+from game.ui import gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
@@ -18,7 +19,7 @@ from game.constants import (
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
-from game.ui.drawing import draw_flag, draw_star
+from game.ui.drawing import draw_backdrop, draw_flag, draw_star
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, Panel
@@ -119,12 +120,12 @@ class LevelSelectScreen(BaseScreen):
         for b in self.play_buttons:
             b.update(dt)
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: gfx.Canvas) -> None:
         """Render the campaign title and 5 level/shift cards."""
-        surface.fill(COLOR_BG_MAIN)
+        draw_backdrop(surface)
         self.back_button.draw(surface, self.app.fonts)
 
-        f_hdr = self.app.fonts.get(30, bold=True)
+        f_hdr = self.app.fonts.get(30, serif=True)
         f_title = self.app.fonts.get(20, bold=True)
         f_sub = self.app.fonts.get(14, bold=True)
         f_body = self.app.fonts.get(14, bold=False)
@@ -132,7 +133,7 @@ class LevelSelectScreen(BaseScreen):
         header_text = (
             "TRAVELER CAMPAIGN — SELECT JOURNEY"
             if self.campaign_mode == "traveler"
-            else "CONSUL CAMPAIGN — SELECT BORDER SHIFT"
+            else "BORDER OFFICER — SELECT SHIFT"
         )
         hdr_surf = f_hdr.render(header_text, True, COLOR_ACCENT_GOLD)
         surface.blit(hdr_surf, (SCREEN_WIDTH // 2 - hdr_surf.get_width() // 2, 32))
@@ -144,7 +145,7 @@ class LevelSelectScreen(BaseScreen):
         )
         start_y = 105
         row_h = self._row_h(len(items))
-        compact = row_h < 100
+        compact = row_h < 112
 
         for idx, item in enumerate(items):
             y = start_y + idx * row_h
@@ -178,6 +179,10 @@ class LevelSelectScreen(BaseScreen):
             )
             panel.draw(surface, self.app.fonts)
 
+            # Perforated edge before the button, like a tear-off ticket
+            for dot in range(card_rect.y + 9, card_rect.bottom - 6, 8):
+                gfx.line(surface, COLOR_BORDER, (card_rect.right - 215, dot), (card_rect.right - 215, dot + 4), 2)
+
             # Destination flag
             flag_rect = pygame.Rect(card_rect.x + 18, card_rect.y + (10 if compact else 18), 54, 36)
             draw_flag(surface, flag_rect, dest_country.flag)
@@ -199,17 +204,17 @@ class LevelSelectScreen(BaseScreen):
             )
             t_col = COLOR_TEXT_MAIN if unlocked else COLOR_TEXT_MUTED
             t_surf = f_title.render(title_str, True, t_col)
-            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + (8 if compact else 14)))
+            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + (4 if compact else 14)))
 
             m_surf = f_sub.render(meta_text, True, COLOR_ACCENT_GOLD if unlocked else COLOR_TEXT_MUTED)
-            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + (34 if compact else 42)))
+            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + (29 if compact else 42)))
 
             draw_text_wrapped(
                 surface,
                 desc_text,
                 f_body,
                 COLOR_TEXT_MUTED,
-                pygame.Rect(card_rect.x + 92, card_rect.y + (54 if compact else 66), card_rect.width - 320, 22),
+                pygame.Rect(card_rect.x + 92, card_rect.y + (47 if compact else 66), card_rect.width - 320, 22),
             )
 
             self.play_buttons[idx].draw(surface, self.app.fonts)
