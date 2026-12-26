@@ -6,21 +6,17 @@ import pygame
 
 from game.ui import gfx
 from game.constants import (
-    COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
-    COLOR_ACCENT_TEAL,
     COLOR_BG_DARK,
-    COLOR_BG_MAIN,
     COLOR_BG_PANEL,
     COLOR_BORDER,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
     COLOR_TEXT_TEAL,
-    SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.core.models import DocumentInstance, PortraitSpec
-from game.ui.drawing import draw_backdrop, draw_flag, draw_official_seal, draw_star
+from game.ui.drawing import draw_backdrop, draw_star
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, DocumentCard, Panel

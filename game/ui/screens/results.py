@@ -10,19 +10,14 @@ from game.campaigns.traveler import TravelerSession
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
-    COLOR_ACCENT_TEAL,
     COLOR_BG_DARK,
-    COLOR_BG_MAIN,
     COLOR_BG_PANEL,
     COLOR_BORDER,
-    COLOR_DANGER,
     COLOR_SUCCESS,
     COLOR_SUCCESS_DARK,
     COLOR_TEXT_MAIN,
-    COLOR_TEXT_MUTED,
     COLOR_TEXT_TEAL,
     COLOR_TEXT_RED,
-    SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.ui.drawing import draw_backdrop, draw_star

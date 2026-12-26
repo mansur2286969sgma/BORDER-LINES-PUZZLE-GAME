@@ -31,7 +31,7 @@ pip install pygame
 ```
 
 ### Запуск игры
-- **Windows:** запустите `run_game.bat` двойным кликом или выполните в терминале:
+- **Windows:** запустите `run_game.bat` двойным кликом (при первом запуске он сам установит Pygame) или выполните в терминале:
   ```bash
   python main.py
   ```
@@ -154,7 +154,7 @@ border-lines/
 ├── requirements.txt         # Зависимости (только pygame)
 ├── README.md                # Документация проекта на русском языке
 ├── docs/screenshots/        # Скриншоты для README
-├── run_game.bat             # Лаунчер для Windows
+├── run_game.bat             # Запуск на Windows двойным кликом
 ├── run_game.sh              # Лаунчер для macOS / Linux
 ├── data/
 │   ├── countries.json       # 12 реальных стран: флаги, правила въезда, сборы, сроки
@@ -166,7 +166,6 @@ border-lines/
 │   └── fonts/               # Шрифты PT Sans, PT Serif, PT Mono (OFL)
 ├── game/
 │   ├── __init__.py
-│   ├── init.py
 │   ├── app.py               # Главный класс Game, игровой цикл 60 FPS, стейт-машина экранов
 │   ├── i18n.py              # Перевод на лету: русский / английский
 │   ├── constants.py         # Цветовая палитра, константы и коды правил

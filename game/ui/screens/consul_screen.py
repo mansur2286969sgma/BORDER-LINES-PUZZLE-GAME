@@ -13,7 +13,6 @@ from game.constants import (
     COLOR_ACCENT_PURPLE,
     COLOR_ACCENT_TEAL,
     COLOR_BG_DARK,
-    COLOR_BG_MAIN,
     COLOR_BG_PANEL,
     COLOR_BG_PANEL_ALT,
     COLOR_BORDER,

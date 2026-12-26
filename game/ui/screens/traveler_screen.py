@@ -13,7 +13,6 @@ from game.constants import (
     COLOR_ACCENT_PURPLE,
     COLOR_ACCENT_TEAL,
     COLOR_BG_DARK,
-    COLOR_BG_MAIN,
     COLOR_BG_PANEL,
     COLOR_BG_PANEL_ALT,
     COLOR_BORDER,
@@ -26,7 +25,6 @@ from game.constants import (
     COLOR_TEXT_BLUE,
     COLOR_TEXT_TEAL,
     COLOR_TEXT_VIOLET,
-    SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.core.models import ENTRY_LABELS, ENTRY_TO_DOC, TravelerLevelSpec

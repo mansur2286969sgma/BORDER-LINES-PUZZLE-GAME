@@ -9,17 +9,12 @@ from game.ui.theme import UIFont
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
-    COLOR_BG_CARD,
     COLOR_BG_DARK,
     COLOR_BG_PANEL,
     COLOR_BORDER,
     COLOR_DANGER,
-    COLOR_SHADOW,
-    COLOR_SUCCESS,
-    COLOR_TEXT_DARK,
     COLOR_TEXT_INK,
     COLOR_TEXT_MAIN,
-    COLOR_TEXT_MUTED,
     DOC_HEADER_COLORS,
 )
 from game.core.models import CountrySpec, DocumentInstance, DocumentSpec, PortraitSpec

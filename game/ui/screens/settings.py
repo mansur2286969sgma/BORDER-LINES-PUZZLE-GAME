@@ -9,12 +9,10 @@ from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
     COLOR_ACCENT_TEAL,
-    COLOR_BG_MAIN,
     COLOR_BG_PANEL,
     COLOR_BG_PANEL_ALT,
     COLOR_DANGER_DARK,
     COLOR_TEXT_MUTED,
-    SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
 from game.ui.drawing import draw_backdrop

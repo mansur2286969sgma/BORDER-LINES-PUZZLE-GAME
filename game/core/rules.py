@@ -29,8 +29,6 @@ from game.constants import (
     REASON_WRONG_NAME,
 )
 from game.core.models import (
-    ENTRY_E_VISA,
-    ENTRY_ETA,
     ENTRY_TO_DOC,
     ENTRY_VISA,
     ENTRY_VISA_FREE,

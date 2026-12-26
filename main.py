@@ -1,4 +1,4 @@
-"""Entry point for BORDER LINES — A Bureaucratic Logic Puzzle of Visas & Borders."""
+"""Entry point for BORDER LINES — a logic puzzle about real visas and borders."""
 
 import argparse
 import os
@@ -13,12 +13,12 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     """Parse command-line options for developer shortcuts."""
     parser = argparse.ArgumentParser(
         prog="BORDER LINES",
-        description="BORDER LINES: A 2D bureaucratic logic puzzle about visas and borders.",
+        description="BORDER LINES: a 2D logic puzzle about visas and borders.",
     )
     parser.add_argument(
         "--unlock-all",
         action="store_true",
-        help="Unlock all Traveler levels and the Consul campaign immediately.",
+        help="Unlock all Traveler levels and the Border Officer campaign immediately.",
     )
     parser.add_argument(
         "--reset",
