@@ -9,7 +9,17 @@ import pygame
 
 from game.campaigns.consul import ConsulSession
 from game.campaigns.traveler import TravelerSession
-from game.constants import FPS, GAME_TITLE, RESOLUTIONS, SCREEN_HEIGHT, SCREEN_WIDTH, WEB_RESOLUTION
+from game.constants import (
+    FPS,
+    GAME_TITLE,
+    LEVEL_MUSIC,
+    MENU_MUSIC,
+    OFFICER_MUSIC,
+    RESOLUTIONS,
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+    WEB_RESOLUTION,
+)
 from game.core.loader import GameDatabase, load_game_database
 from game.core.rules import RuleEngine
 from game.i18n import load_translations, set_language
@@ -81,8 +91,8 @@ class Game:
         self._create_window()
 
         # Initialize procedural audio
-        self.audio: AudioManager = AudioManager(self.progress.settings)
-        self.audio.start_music()
+        self.audio: AudioManager = AudioManager(self.progress.settings, os.path.join(self.data_dir, "music"))
+        self.audio.play_music(MENU_MUSIC)
 
         # Register screens in the state machine
         self.screens: Dict[str, BaseScreen] = {
@@ -169,6 +179,8 @@ class Game:
         if name not in self.screens:
             raise ValueError(f"Unknown screen '{name}'")
         self.current_screen.on_exit()
+        if name in ("menu", "level_select"):
+            self.audio.play_music(MENU_MUSIC)
         self.current_screen_name = name
         self.current_screen = self.screens[name]
         self.current_screen.on_enter()
@@ -188,6 +200,7 @@ class Game:
         ts = self.screens["traveler"]
         if isinstance(ts, TravelerScreen):
             ts.load_level(lvl)
+        self.audio.play_music(LEVEL_MUSIC.get(level_id, "night_layover"))
         self.change_screen("traveler")
 
     def start_consul_shift(self, shift_id: int) -> None:
@@ -198,6 +211,7 @@ class Game:
         cs = self.screens["consul"]
         if isinstance(cs, ConsulScreen):
             cs.load_shift(sh)
+        self.audio.play_music(OFFICER_MUSIC)
         self.change_screen("consul")
 
     def show_traveler_results(self, session: TravelerSession) -> None:

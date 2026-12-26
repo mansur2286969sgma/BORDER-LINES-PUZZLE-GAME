@@ -4,7 +4,7 @@ from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import pygame
 
-from game.ui import gfx
+from game.ui import gfx, wear
 from game.campaigns.consul import ConsulDecisionOutcome, ConsulSession
 from game.constants import (
     COLOR_ACCENT_BLUE,
@@ -506,6 +506,7 @@ class ConsulScreen(BaseScreen):
                 notice_rect = pygame.Rect(30, 506, 262, 112)
                 gfx.rect(surface, (52, 42, 34), notice_rect, border_radius=8)
                 gfx.rect(surface, COLOR_ACCENT_GOLD, notice_rect, width=2, border_radius=8)
+                wear.tape(surface, (notice_rect.centerx, notice_rect.y), wear.seeded("tape", sh.id))
                 n_hdr = f_bold.render("MINISTRY NOTICE BOARD", True, COLOR_ACCENT_GOLD)
                 surface.blit(n_hdr, (notice_rect.x + 12, notice_rect.y + 8))
                 draw_text_wrapped(
@@ -535,6 +536,7 @@ class ConsulScreen(BaseScreen):
         mat_rect = desk_rect.inflate(-16, -16)
         gfx.gradient(surface, mat_rect, (43, 88, 92), COLOR_DESK_MAT, radius=8)
         gfx.rect(surface, (70, 116, 118), mat_rect.inflate(-10, -10), width=1, border_radius=6)
+        wear.desk_clutter(surface, desk_rect)
 
         hovered_tip = ""
         mouse_pos = self.app.mouse_pos()

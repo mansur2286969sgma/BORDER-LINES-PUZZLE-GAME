@@ -24,6 +24,19 @@ AUDIO_SAMPLE_RATE: int = 22050
 DEFAULT_SFX_VOLUME: float = 0.65
 DEFAULT_MUSIC_VOLUME: float = 0.35
 
+# Music: file names in data/music without .ogg
+MENU_MUSIC: str = "departure_lounge"
+OFFICER_MUSIC: str = "paperwork"
+LEVEL_MUSIC: Dict[int, str] = {
+    1: "steppe_road",  # Almaty -> Seoul
+    2: "world_map_piano",
+    3: "night_layover",
+    4: "old_europe_waltz",  # Berlin
+    5: "world_map_piano",
+    6: "night_layover",
+    7: "old_europe_waltz",  # Paris
+}
+
 # Palette: navy passport cover, gold foil, warm paper
 COLOR_BG_DARK: Color = (17, 29, 46)
 COLOR_BG_MAIN: Color = (24, 40, 62)

@@ -1,10 +1,12 @@
 """Reusable modern flat UI widgets: Button, Panel, Slider, Tooltip, and DocumentCard."""
 
+import math
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import pygame
 
-from game.ui import gfx
+from game.i18n import get_language
+from game.ui import gfx, wear
 from game.ui.theme import UIFont
 from game.constants import (
     COLOR_ACCENT_BLUE,
@@ -151,7 +153,7 @@ class Panel:
             surface.blit(t_surf, (self.rect.x + 15, self.rect.y + 19 - t_surf.get_height() // 2))
             y = self.rect.y + 36
             gfx.line(surface, COLOR_BORDER, (self.rect.x + 14, y), (self.rect.right - 14, y))
-            gfx.line(surface, COLOR_ACCENT_GOLD, (self.rect.x + 14, y), (self.rect.x + 60, y), 2)
+            wear.rough_line(surface, COLOR_ACCENT_GOLD, (self.rect.x + 14, y), (self.rect.x + 64, y), 2.2)
 
 
 class Slider:
@@ -282,6 +284,12 @@ class DocumentCard:
         self.interactive_fields = interactive_fields
         self.engine = engine
         self.compact = self.rect.width < 200
+        # Papers never lie perfectly straight
+        self._seed = (doc.owner_name, doc.doc_type, doc.target_country, doc.expiry_day)
+        rng = wear.seeded("tilt", *self._seed)
+        self.angle = rng.uniform(0.5, 1.5) * rng.choice((-1, 1)) * (0.7 if self.compact else 1.0)
+        self._sprite: Optional[pygame.Surface] = None
+        self._sprite_key: tuple = ()
         self.field_rects: Dict[str, Tuple[pygame.Rect, str]] = {}
 
     def _country_name(self, cid: str) -> str:
@@ -292,6 +300,13 @@ class DocumentCard:
 
     def get_hovered_field(self, pos: Tuple[int, int]) -> Optional[Tuple[str, str]]:
         """Return (field_name, tooltip_text) if pos is over a clickable document field."""
+        # Turn the mouse position back by the tilt of the paper
+        a = math.radians(self.angle)
+        dx, dy = pos[0] - self.rect.centerx, pos[1] - self.rect.centery
+        pos = (
+            round(self.rect.centerx + dx * math.cos(a) - dy * math.sin(a)),
+            round(self.rect.centery + dx * math.sin(a) + dy * math.cos(a)),
+        )
         if not self.rect.collidepoint(pos):
             return None
         for fname, (frect, tip) in self.field_rects.items():
@@ -306,14 +321,51 @@ class DocumentCard:
         flagged_fields: Optional[Set[Tuple[str, str]]] = None,
         current_day: int = 1,
     ) -> None:
-        """Draw the paper document card, header ribbon, fields, stamp seal, and discrepancy flags."""
-        self.field_rects.clear()
+        """Draw the card. The tilted paper is painted once and repainted only when it changes."""
         flags = flagged_fields or set()
-
-        # Shadow & paper base
+        mine = tuple(sorted(f for f in flags if f[0] == self.doc.doc_type))
+        key = (surface.scale, fonts.ui_scale, get_language(), mine, self.doc.expiry_day < current_day)
+        if self._sprite is None or self._sprite_key != key:
+            self._sprite, self._sprite_key = self._paint(surface, fonts, flags, current_day), key
         gfx.shadow(surface, self.rect, radius=8, blur=9, dy=4, alpha=120)
-        gfx.gradient(surface, self.rect, (253, 249, 240), (242, 234, 216), radius=8)
+        center = (surface.px(self.rect.centerx), surface.px(self.rect.centery))
+        surface.img.blit(self._sprite, self._sprite.get_rect(center=center))
+
+    def _paint(
+        self, surface: gfx.Canvas, fonts: FontBank, flags: Set[Tuple[str, str]], current_day: int
+    ) -> pygame.Surface:
+        """Paint the paper at double size, then tilt it and scale it down: the text stays sharp."""
+        big = surface.sprites.setdefault(("paper-kit",), (FontBank(), {}))  # type: ignore[arg-type]
+        big_fonts, big_sprites = big  # type: ignore[misc]
+        big_fonts.set_scale(fonts.ui_scale)
+        big_fonts.set_render_scale(surface.scale * 2)
+        margin = 4
+        sub = gfx.Canvas.__new__(gfx.Canvas)
+        sub.scale, sub.sprites, sub.offset = surface.scale * 2, big_sprites, (0, 0)
+        sub.img = pygame.Surface(
+            (sub.px(self.rect.width + 2 * margin), sub.px(self.rect.height + 2 * margin)), pygame.SRCALPHA
+        )
+        place = self.rect.topleft
+        self.rect.topleft = (margin, margin)
+        self._paint_content(sub, big_fonts, flags, current_day)
+        wear.dog_ear(sub, self.rect, wear.seeded("ear", *self._seed))
+        self.rect.topleft = place
+        dx, dy = place[0] - margin, place[1] - margin
+        self.field_rects = {k: (r.move(dx, dy), tip) for k, (r, tip) in self.field_rects.items()}
+        return pygame.transform.rotozoom(sub.img, self.angle, 0.5)
+
+    def _paint_content(
+        self, surface: gfx.Canvas, fonts: FontBank, flags: Set[Tuple[str, str]], current_day: int
+    ) -> None:
+        """Header ribbon, fields, stamp seal, signature, and discrepancy flags."""
+        self.field_rects.clear()
+        rng = wear.seeded("paper", *self._seed)
+
+        # Paper base: every sheet has its own shade
+        warm = rng.randint(-7, 3)
+        gfx.gradient(surface, self.rect, (252 + min(0, warm), 249 + warm, 240 + 2 * warm), (242, 234 + warm, 216 + 2 * warm), radius=5)
         draw_guilloche(surface, pygame.Rect(self.rect.x, self.rect.y + 30, self.rect.width, self.rect.height - 32))
+        wear.paper(surface, self.rect, rng)
 
         # Colored header bar
         hdr_color = DOC_HEADER_COLORS.get(self.doc.doc_type, (60, 80, 110))
@@ -322,8 +374,8 @@ class DocumentCard:
             surface,
             hdr_color,
             hdr_rect,
-            border_top_left_radius=8,
-            border_top_right_radius=8,
+            border_top_left_radius=5,
+            border_top_right_radius=5,
         )
 
         f_lbl = fonts.get(12, bold=False)
@@ -467,7 +519,7 @@ class DocumentCard:
             gfx.rect(surface, (60, 110, 170), b_rect.inflate(10, 8), width=1, border_radius=4)
             surface.blit(badge, b_rect)
             self._draw_signature(surface, f_lbl, issuer)
-            gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=8)
+            gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=5)
             return
         self.field_rects["stamped"] = (
             stamp_rect,
@@ -486,6 +538,7 @@ class DocumentCard:
                 self.doc_spec.short_name,
                 hdr_color,
                 f_mono,
+                wear.seeded("stamp", *self._seed),
             )
         else:
             gfx.rect(surface, (196, 160, 150), stamp_rect, width=1, border_radius=4)
@@ -493,14 +546,16 @@ class DocumentCard:
             surface.blit(no_s, (stamp_rect.centerx - no_s.get_width() // 2, stamp_rect.centery - no_s.get_height() // 2))
 
         self._draw_signature(surface, f_lbl, issuer)
-        gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=8)
+        gfx.rect(surface, (196, 184, 160), self.rect, width=1, border_radius=5)
 
     def _draw_signature(self, surface: gfx.Canvas, font: UIFont, issuer: str) -> None:
         """Signature line with the issuing authority on the bottom-left."""
         if self.compact:
             return
-        sig_y = self.rect.bottom - 14
+        sig_y = self.rect.bottom - 19
         gfx.line(surface, (170, 165, 155), (self.rect.x + 12, sig_y), (self.rect.right - 102, sig_y), 1)
         max_w = self.rect.width - 116
         sig_txt = font.render(fit_text(issuer, font, max_w), True, (120, 125, 135))
-        surface.blit(sig_txt, (self.rect.x + 12, sig_y - 19))
+        surface.blit(sig_txt, (self.rect.x + 17, sig_y + 1))
+        rng = wear.seeded("signature", issuer, self.doc.doc_type)
+        wear.signature(surface, pygame.Rect(self.rect.x + 18, sig_y - 16, rng.randint(52, 80), 18), rng)

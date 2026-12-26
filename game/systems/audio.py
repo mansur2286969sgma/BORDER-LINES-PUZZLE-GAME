@@ -1,7 +1,8 @@
-"""Procedural 16-bit PCM sound effect and chiptune background track generator."""
+"""Procedural 16-bit PCM sound effects and background music."""
 
 from array import array
 import math
+import os
 import random
 from typing import Dict, List, Optional, Tuple
 
@@ -9,18 +10,19 @@ import pygame
 
 from game.constants import AUDIO_SAMPLE_RATE
 from game.systems.settings import GameSettings
+from game.systems.web import IS_WEB
 
 
 class AudioManager:
-    """Generates and plays procedural sound effects and ambient loop without external audio files."""
+    """Generates procedural sound effects and plays the music tracks."""
 
-    def __init__(self, settings: GameSettings) -> None:
+    def __init__(self, settings: GameSettings, music_dir: str) -> None:
         """Initialize pygame.mixer safely and synthesize all sound buffers."""
         self.settings: GameSettings = settings
         self.available: bool = False
         self.sounds: Dict[str, pygame.mixer.Sound] = {}
-        self.music_sound: Optional[pygame.mixer.Sound] = None
-        self.music_channel: Optional[pygame.mixer.Channel] = None
+        self.music_dir: str = music_dir
+        self.music_name: str = ""
         self._init_mixer()
 
     def _init_mixer(self) -> None:
@@ -56,14 +58,13 @@ class AudioManager:
             return None
 
     def _generate_all_sounds(self) -> None:
-        """Synthesize click, stamp, success, error, page_turn, coin, and ambient music."""
+        """Synthesize click, stamp, success, error, page_turn, and coin."""
         self.sounds["click"] = self._synth_click()
         self.sounds["stamp"] = self._synth_stamp()
         self.sounds["success"] = self._synth_arpeggio([(523.25, 0.08), (659.25, 0.08), (783.99, 0.09), (1046.5, 0.18)])
         self.sounds["error"] = self._synth_error()
         self.sounds["page"] = self._synth_page_turn()
         self.sounds["coin"] = self._synth_arpeggio([(987.77, 0.05), (1318.51, 0.14)])
-        self.music_sound = self._synth_ambient_loop()
 
     def _synth_click(self) -> Optional[pygame.mixer.Sound]:
         """Short crisp UI button click."""
@@ -132,40 +133,14 @@ class AudioManager:
             buf.append(int(max(-1.0, min(1.0, prev * env)) * 10000))
         return self._make_sound(buf)
 
-    def _synth_ambient_loop(self) -> Optional[pygame.mixer.Sound]:
-        """Gentle, quiet chiptune-style bureaucratic background loop (~4.8 seconds)."""
-        chord_notes = [
-            (220.00, 0.4),
-            (261.63, 0.4),
-            (329.63, 0.4),
-            (293.66, 0.4),
-            (196.00, 0.4),
-            (246.94, 0.4),
-            (293.66, 0.4),
-            (261.63, 0.4),
-            (174.61, 0.4),
-            (220.00, 0.4),
-            (261.63, 0.4),
-            (246.94, 0.4),
-        ]
-        buf = array("h")
-        for freq, dur in chord_notes:
-            n = int(AUDIO_SAMPLE_RATE * dur)
-            for i in range(n):
-                t = i / AUDIO_SAMPLE_RATE
-                u = i / n
-                env = math.sin(math.pi * u) ** 0.8
-                tone = 0.7 * math.sin(2.0 * math.pi * freq * t) + 0.3 * math.sin(2.0 * math.pi * (freq * 0.5) * t)
-                buf.append(int(tone * env * 3800))
-        return self._make_sound(buf)
-
-    def start_music(self) -> None:
-        """Start looping the ambient background track if available."""
-        if not self.available or self.music_sound is None:
+    def play_music(self, name: str) -> None:
+        """Loop data/music/<name>.ogg; asking for the track that already plays changes nothing."""
+        if not self.available or name == self.music_name:
             return
         try:
-            if self.music_channel is None or not self.music_channel.get_busy():
-                self.music_channel = self.music_sound.play(loops=-1)
+            pygame.mixer.music.load(os.path.join(self.music_dir, f"{name}.ogg"))
+            pygame.mixer.music.play(loops=-1, fade_ms=0 if IS_WEB else 800)
+            self.music_name = name
             self.apply_volume()
         except pygame.error:
             pass
@@ -179,8 +154,7 @@ class AudioManager:
         for snd in self.sounds.values():
             if snd is not None:
                 snd.set_volume(sfx_vol)
-        if self.music_sound is not None:
-            self.music_sound.set_volume(mus_vol)
+        pygame.mixer.music.set_volume(mus_vol)
 
     def toggle_mute(self) -> bool:
         """Toggle mute setting and immediately update mixer volumes."""

@@ -2,13 +2,14 @@
 
 import json
 import math
+import random
 import os
 from typing import Dict, List, Optional, Tuple
 
 import pygame
 
 from game.i18n import tr
-from game.ui import gfx
+from game.ui import gfx, wear
 from game.ui.theme import FontBank, UIFont, fit_text
 from game.constants import (
     COLOR_ACCENT_GOLD,
@@ -275,18 +276,35 @@ def draw_portrait(surface: gfx.Canvas, rect: pygame.Rect, spec: PortraitSpec) ->
     else:  # fringe
         gfx.polygon(surface, hair, [at(-20, 30), at(20, 30), at(12, 36), at(-12, 36)])
 
-    # Face
+    # Face: nobody is symmetrical
+    rng = wear.seeded("face", skin, hair, shirt, spec.hair_style, spec.has_glasses, spec.has_mustache)
     ink = (46, 44, 52)
+    eye_drop = rng.uniform(-0.9, 0.9)
+    brow = [rng.uniform(-1.0, 0.9), rng.uniform(-1.0, 0.9)]
+    nose = rng.choice((-1, 1)) * rng.uniform(1.0, 2.4)
+    mouth = rng.uniform(-0.9, 2.3)
+    look = rng.uniform(-0.8, 0.8)
+    if rng.random() < 0.55:  # tired eyes
+        for side in (-1, 1):
+            gfx.line(surface, dark(skin, 0.86), at(side * 8.5 - 3, 50), at(side * 8.5 + 3, 50.4), 1.1 * u)
+    if rng.random() < 0.3:  # freckles
+        for _ in range(9):
+            side = rng.choice((-1, 1))
+            gfx.circle(surface, dark(skin, 0.8), at(side * rng.uniform(6, 14), rng.uniform(51, 56)), 0.6 * u)
+    if rng.random() < 0.35:  # a mole
+        gfx.circle(surface, dark(skin, 0.5), at(rng.choice((-1, 1)) * rng.uniform(7, 13), rng.uniform(54, 62)), 0.9 * u)
     for side in (-1, 1):
         ex = side * 8.5
-        gfx.circle(surface, (252, 252, 250), at(ex, 45), 3.4 * u)
-        gfx.circle(surface, ink, at(ex, 45.3), 2.1 * u)
-        gfx.line(surface, dark(hair, 0.8), at(ex - 4.5, 39.5), at(ex + 4.5, 39 - side * 0.5), 1.7 * u)
-    gfx.line(surface, dark(skin, 0.8), at(0, 47), at(-1.6, 53), 1.3 * u)
-    gfx.line(surface, dark(skin, 0.8), at(-1.6, 53), at(1.6, 53.4), 1.3 * u)
+        gfx.circle(surface, (252, 252, 250), at(ex, 45 + side * eye_drop * 0.5), 3.4 * u)
+        gfx.circle(surface, ink, at(ex + look, 45.3 + side * eye_drop * 0.5), 2.1 * u)
+        gfx.line(surface, dark(hair, 0.8), at(ex - 4.5, 39.3 + brow[side > 0]), at(ex + 4.5, 39.3 - brow[side > 0] * 0.6), 1.7 * u)
+    gfx.line(surface, dark(skin, 0.8), at(0, 47), at(nose, 53), 1.3 * u)
+    gfx.line(surface, dark(skin, 0.8), at(nose, 53), at(-nose * 0.6, 53.5), 1.3 * u)
     if spec.has_mustache:
         gfx.rect(surface, dark(hair, 0.95), box(-7.5, 55.5, 15, 3.6), border_radius=round(2 * u))
-    gfx.line(surface, (164, 88, 80), at(-4.5, 61), at(4.5, 61), 1.6 * u)
+    lips = [at(-5, 61 - mouth * 0.5), at(-1.5, 61 + mouth * 0.5), at(2, 61 + mouth * 0.4), at(5, 61 - mouth * rng.uniform(0.1, 0.8))]
+    for a, b in zip(lips, lips[1:]):
+        gfx.line(surface, (164, 88, 80), a, b, 1.6 * u)
     if spec.has_glasses:
         frame = (58, 62, 76)
         for side in (-1, 1):
@@ -304,8 +322,9 @@ def draw_official_seal(
     label: str,
     color: Tuple[int, int, int],
     font: UIFont,
+    rng: random.Random,
 ) -> None:
-    """Draw a round ink stamp, tilted a little like a real one."""
+    """Draw a round ink stamp the way a tired clerk leaves it."""
     txt = font.render(label, True, color)
     size = max(radius * 2 + 8, txt.get_width() + 10)
 
@@ -315,12 +334,12 @@ def draw_official_seal(
         gfx.circle(cv, color, (mid, mid), radius - 2, width=1)
         band = pygame.Rect(0, 0, txt.get_width() + 6, 13)
         band.center = (int(mid), int(mid))
-        gfx.rect(cv, (249, 243, 230), band)
+        cv.img.fill((0, 0, 0, 0), cv.box(band))
         for dy in (-7, 6):
             gfx.line(cv, color, (band.x, mid + dy), (band.right, mid + dy), 1)
         cv.blit(txt, (mid - txt.get_width() / 2, mid - txt.get_height() / 2))
 
-    gfx.rotated(surface, ("seal", tr(label), color, radius), (size, size), center, 12.0, paint, 225)
+    wear.ink_stamp(surface, center, size, paint, rng)
 
 
 def draw_star(
