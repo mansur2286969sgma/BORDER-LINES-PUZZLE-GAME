@@ -16,6 +16,7 @@ from game.constants import (
     CONSUL_UNLOCK_TRAVELER_LEVELS,
     GAME_SUBTITLE,
     GAME_TITLE,
+    GAME_VERSION,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
 )
@@ -207,7 +208,7 @@ class MainMenuScreen(BaseScreen):
 
         audio_txt = "[M] Audio: MUTED" if self.app.progress.settings.muted else "[M] Audio: ON"
         fullscreen_txt = "" if IS_WEB else "[F11] Fullscreen  •  "
-        foot_txt = f"{audio_txt}  •  {fullscreen_txt}rules simplified, checked Dec 2026"
+        foot_txt = f"{audio_txt}  •  {fullscreen_txt}rules simplified, checked Dec 2026  •  {GAME_VERSION}"
         foot = fonts.get(13).render(foot_txt, True, COLOR_TEXT_MUTED)
         surface.blit(foot, (92, SCREEN_HEIGHT - 40))
 

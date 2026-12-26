@@ -16,6 +16,7 @@ from game.campaigns.fugitive import (
 )
 from game.core.loader import load_game_database
 from game.core.rules import RuleEngine
+from game.systems.settings import GameSettings
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
@@ -49,6 +50,11 @@ class TestFugitive(unittest.TestCase):
         self.assertTrue(shady.act("shady", "usa"))
         self.assertLess(shady.heat, honest.heat)
         self.assertGreater(shady.border_risk("usa"), honest.border_risk("usa"))
+
+    def test_english_is_the_default_even_with_an_old_save(self) -> None:
+        self.assertEqual(GameSettings.from_dict({"language": "ru"}).language, "en")
+        saved = GameSettings(language="ru").to_dict()
+        self.assertEqual(GameSettings.from_dict(saved).language, "ru")
 
     def test_schengen_has_no_inner_borders(self) -> None:
         session = self.run_with(money=2000, location="germany", heat=90)

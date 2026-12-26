@@ -27,7 +27,7 @@ class GameSettings:
             "muted": bool(self.muted),
             "fullscreen": bool(self.fullscreen),
             "ui_scale": round(float(self.ui_scale), 2),
-            "language": self.language,
+            "lang": self.language,
             "resolution": list(self.resolution),
         }
 
@@ -42,7 +42,8 @@ class GameSettings:
             muted = bool(raw.get("muted", False))
             fullscreen = bool(raw.get("fullscreen", False))
             ui_scale = max(0.85, min(1.25, float(raw.get("ui_scale", 1.0))))
-            language = raw.get("language")
+            # The old key "language" is ignored: it could hold Russian from the time it was the default
+            language = raw.get("lang")
             if language not in LANGUAGES:
                 language = DEFAULT_LANGUAGE
             resolution = tuple(raw.get("resolution", DEFAULT_RESOLUTION))

@@ -6,6 +6,7 @@ Color = Tuple[int, int, int]
 
 # Window & display settings
 GAME_TITLE: str = "BORDER LINES"
+GAME_VERSION: str = "v.5"  # shown in the menu, to tell builds apart
 GAME_SUBTITLE: str = "Real Visa Rules. Real Borders. Real Paperwork."
 # Virtual layout size; the window itself can have any resolution
 SCREEN_WIDTH: int = 1280
