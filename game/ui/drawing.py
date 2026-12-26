@@ -429,11 +429,13 @@ def draw_world_map(
     font_bold: UIFont,
     selected_country_id: Optional[str] = None,
     entry_labels: Optional[Dict[str, Tuple[str, Tuple[int, int, int]]]] = None,
+    location_id: Optional[str] = None,
 ) -> Dict[str, pygame.Rect]:
     """Draw the real world map with a label for every country and return the clickable label rects.
 
     entry_labels maps country id -> (short status text, color): what the traveler's passport
     needs to enter that country. The country is tinted in the same color.
+    location_id: where the hero is now, if that is not the origin; the route starts there.
     """
     shapes: Dict[str, Dict[str, list]] = _world()["countries"]  # type: ignore[assignment]
     b = surface.box(rect)
@@ -481,7 +483,7 @@ def draw_world_map(
             gfx.circle(surface, (232, 238, 244), p, 2.5)
 
     # Flight route
-    chain = [c for c in [origin_id, *transit_ids, destination_id] if pin(c)]
+    chain = [c for c in [location_id or origin_id, *transit_ids, destination_id] if pin(c)]
     for a, c in zip(chain, chain[1:]):
         path = _arc(pin(a), pin(c))  # type: ignore[arg-type]
         for i in range(0, len(path) - 1, 2):
@@ -501,7 +503,9 @@ def draw_world_map(
 
         status, status_col = (entry_labels or {}).get(cid, ("", COLOR_TEXT_MUTED))
         border = COLOR_BORDER
-        if cid == origin_id:
+        if cid == location_id:
+            status, status_col, border = "YOU ARE HERE", COLOR_ACCENT_GOLD, COLOR_ACCENT_GOLD
+        elif cid == origin_id:
             status, status_col, border = "HOME", COLOR_TEXT_BLUE, COLOR_TEXT_BLUE
         elif cid == destination_id:
             border = COLOR_ACCENT_GOLD

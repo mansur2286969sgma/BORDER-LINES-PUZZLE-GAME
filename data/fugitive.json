@@ -1,0 +1,118 @@
+{
+  "home": "kazakhstan",
+  "countries": {
+    "kazakhstan": {
+      "wage": 90
+    },
+    "china": {
+      "wage": 110,
+      "evidence": {
+        "name": "Factory invoices",
+        "text": "The factory never shipped the goods.",
+        "proof": 30,
+        "cost": 60,
+        "days": 3
+      }
+    },
+    "turkey": {
+      "wage": 100,
+      "evidence": {
+        "name": "Hotel records",
+        "text": "Viktor was in Istanbul that week, not you.",
+        "proof": 25,
+        "cost": 40,
+        "days": 3
+      }
+    },
+    "uae": {
+      "wage": 170,
+      "evidence": {
+        "name": "Shell company papers",
+        "text": "The money went through Viktor's company.",
+        "proof": 35,
+        "cost": 110,
+        "days": 4
+      }
+    },
+    "south_korea": {
+      "wage": 160,
+      "evidence": {
+        "name": "Server backup",
+        "text": "The deleted emails are still there.",
+        "proof": 35,
+        "cost": 80,
+        "days": 3
+      }
+    },
+    "japan": {
+      "wage": 180,
+      "evidence": {
+        "name": "Former accountant",
+        "text": "She saw who signed the payments.",
+        "proof": 45,
+        "cost": 60,
+        "days": 4
+      }
+    },
+    "germany": {
+      "wage": 180,
+      "evidence": {
+        "name": "Bank transfer log",
+        "text": "Every transfer, with a name next to it.",
+        "proof": 45,
+        "cost": 100,
+        "days": 4
+      }
+    },
+    "france": {
+      "wage": 170,
+      "evidence": {
+        "name": "Viktor's letters",
+        "text": "He brags about the plan.",
+        "proof": 40,
+        "cost": 80,
+        "days": 3
+      }
+    },
+    "italy": {
+      "wage": 160,
+      "evidence": {
+        "name": "The driver",
+        "text": "He carried the cash and is tired of lying.",
+        "proof": 40,
+        "cost": 90,
+        "days": 4
+      }
+    },
+    "spain": {
+      "wage": 150,
+      "evidence": {
+        "name": "Villa deed",
+        "text": "Bought a week after the money vanished.",
+        "proof": 40,
+        "cost": 70,
+        "days": 3
+      }
+    },
+    "uk": {
+      "wage": 190,
+      "evidence": {
+        "name": "Audit report",
+        "text": "The auditors warned the board. Nobody listened.",
+        "proof": 50,
+        "cost": 120,
+        "days": 4
+      }
+    },
+    "usa": {
+      "wage": 220,
+      "evidence": {
+        "name": "The original contract",
+        "text": "Your signature on it is a forgery.",
+        "proof": 60,
+        "cost": 140,
+        "days": 5
+      }
+    }
+  }
+}

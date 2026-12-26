@@ -11,6 +11,7 @@ from game.campaigns.consul import ConsulSession
 from game.campaigns.traveler import TravelerSession
 from game.constants import (
     FPS,
+    FUGITIVE_MUSIC,
     GAME_TITLE,
     LEVEL_MUSIC,
     MENU_MUSIC,
@@ -29,6 +30,7 @@ from game.systems.web import IS_WEB
 from game.ui.gfx import Canvas
 from game.ui.screens import BaseScreen
 from game.ui.screens.consul_screen import ConsulScreen
+from game.ui.screens.fugitive_screen import FugitiveScreen
 from game.ui.screens.howto import HowToPlayScreen
 from game.ui.screens.level_select import LevelSelectScreen
 from game.ui.screens.menu import MainMenuScreen
@@ -100,6 +102,7 @@ class Game:
             "level_select": LevelSelectScreen(self),
             "traveler": TravelerScreen(self),
             "consul": ConsulScreen(self),
+            "fugitive": FugitiveScreen(self),
             "results": ResultsScreen(self),
             "howto": HowToPlayScreen(self),
             "settings": SettingsScreen(self),
@@ -213,6 +216,14 @@ class Game:
             cs.load_shift(sh)
         self.audio.play_music(OFFICER_MUSIC)
         self.change_screen("consul")
+
+    def start_fugitive_run(self) -> None:
+        """Start a new On the Run game with random leads."""
+        fs = self.screens["fugitive"]
+        if isinstance(fs, FugitiveScreen):
+            fs.new_run()
+        self.audio.play_music(FUGITIVE_MUSIC)
+        self.change_screen("fugitive")
 
     def show_traveler_results(self, session: TravelerSession) -> None:
         """Transition to the Results screen for a completed Traveler level attempt."""

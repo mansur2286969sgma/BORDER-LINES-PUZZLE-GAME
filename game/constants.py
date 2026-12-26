@@ -27,6 +27,7 @@ DEFAULT_MUSIC_VOLUME: float = 0.35
 # Music: file names in data/music without .ogg
 MENU_MUSIC: str = "departure_lounge"
 OFFICER_MUSIC: str = "paperwork"
+FUGITIVE_MUSIC: str = "night_layover"
 LEVEL_MUSIC: Dict[int, str] = {
     1: "steppe_road",  # Almaty -> Seoul
     2: "world_map_piano",

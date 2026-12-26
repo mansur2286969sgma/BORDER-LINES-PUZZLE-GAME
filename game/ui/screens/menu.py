@@ -10,6 +10,7 @@ from game.constants import (
     COLOR_ACCENT_GOLD,
     COLOR_ACCENT_TEAL,
     COLOR_BG_PANEL_ALT,
+    COLOR_DANGER_DARK,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
     CONSUL_UNLOCK_TRAVELER_LEVELS,
@@ -68,6 +69,17 @@ class MainMenuScreen(BaseScreen):
             )
         )
 
+        self.buttons.append(
+            Button(
+                pygame.Rect(cx - btn_w // 2, start_y + gap, btn_w, btn_h),
+                "ON THE RUN",
+                on_click=self._on_fugitive,
+                bg_color=COLOR_DANGER_DARK,
+                subtitle="Strategy: find proof, stay free (prototype)",
+                tooltip="Clear your name before the hearing. Every run is different.",
+            )
+        )
+
         consul_unlocked = self.app.progress.is_consul_campaign_unlocked()
         c_stars = sum(self.app.progress.consul_stars.values())
         consul_sub = (
@@ -77,7 +89,7 @@ class MainMenuScreen(BaseScreen):
         )
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap, btn_w, btn_h),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 2, btn_w, btn_h),
                 "BORDER OFFICER CAMPAIGN" if consul_unlocked else "BORDER OFFICER (LOCKED)",
                 on_click=self._on_consul,
                 bg_color=COLOR_ACCENT_TEAL,
@@ -93,7 +105,7 @@ class MainMenuScreen(BaseScreen):
 
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2, btn_w, 46),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 3, btn_w, 46),
                 "HOW TO PLAY",
                 on_click=self._on_howto,
                 bg_color=COLOR_BG_PANEL_ALT,
@@ -103,7 +115,7 @@ class MainMenuScreen(BaseScreen):
 
         self.buttons.append(
             Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 58, btn_w, 46),
+                pygame.Rect(cx - btn_w // 2, start_y + gap * 3 + 58, btn_w, 46),
                 "SETTINGS",
                 on_click=self._on_settings,
                 bg_color=COLOR_BG_PANEL_ALT,
@@ -114,7 +126,7 @@ class MainMenuScreen(BaseScreen):
         if not IS_WEB:
             self.buttons.append(
                 Button(
-                    pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 116, btn_w, 46),
+                    pygame.Rect(cx - btn_w // 2, start_y + gap * 3 + 116, btn_w, 46),
                     "QUIT GAME",
                     on_click=self._on_quit,
                     bg_color=COLOR_BG_PANEL_ALT,
@@ -138,6 +150,10 @@ class MainMenuScreen(BaseScreen):
     def _on_traveler(self) -> None:
         self.app.audio.play("click")
         self.app.open_level_select("traveler")
+
+    def _on_fugitive(self) -> None:
+        self.app.audio.play("click")
+        self.app.start_fugitive_run()
 
     def _on_consul(self) -> None:
         self.app.audio.play("click")
