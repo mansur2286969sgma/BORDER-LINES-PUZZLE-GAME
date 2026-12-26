@@ -1,12 +1,18 @@
 """Entry point for BORDER LINES — a logic puzzle about real visas and borders."""
 
+# /// script
+# dependencies = ["pygame-ce"]
+# ///
+
 import argparse
+import asyncio
 import os
 import sys
 from typing import List, Optional
 
 from game.app import Game
 from game.core.loader import DataLoadError
+from game.systems.web import IS_WEB
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -28,7 +34,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+async def main(argv: Optional[List[str]] = None) -> int:
     """Parse arguments, initialize the Game controller, and start the main loop."""
     args = parse_args(argv)
     project_root = os.path.dirname(os.path.abspath(__file__))
@@ -38,14 +44,18 @@ def main(argv: Optional[List[str]] = None) -> int:
             unlock_all=args.unlock_all,
             reset_progress=args.reset,
         )
-        app.run()
+        await app.run()
         return 0
     except DataLoadError as exc:
         sys.stderr.write(f"[DATA ERROR] Failed to load game configuration:\n  {exc}\n")
         return 1
-    except KeyboardInterrupt:
-        return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if IS_WEB:
+        asyncio.run(main([]))  # the browser owns the loop: no exit code, no command line
+    else:
+        try:
+            sys.exit(asyncio.run(main()))
+        except KeyboardInterrupt:
+            pass

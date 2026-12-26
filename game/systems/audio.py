@@ -41,6 +41,10 @@ class AudioManager:
         try:
             init_info = pygame.mixer.get_init()
             channels = init_info[2] if init_info else 1
+            # The browser mixer runs at 44100 Hz: repeat samples, or the sound plays twice as fast
+            repeat = max(1, round(init_info[0] / AUDIO_SAMPLE_RATE)) if init_info else 1
+            if repeat > 1:
+                samples = array("h", [s for s in samples for _ in range(repeat)])
             if channels == 2:
                 stereo = array("h")
                 for s in samples:

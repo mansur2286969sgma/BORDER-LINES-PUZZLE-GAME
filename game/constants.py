@@ -13,6 +13,7 @@ SCREEN_HEIGHT: int = 720
 FPS: int = 60
 RESOLUTIONS: Tuple[Tuple[int, int], ...] = ((1280, 720), (1600, 900), (1920, 1080), (2560, 1440))
 DEFAULT_RESOLUTION: Tuple[int, int] = (1920, 1080)
+WEB_RESOLUTION: Tuple[int, int] = (1600, 900)
 
 # Campaign unlock rule
 CONSUL_UNLOCK_TRAVELER_LEVELS: int = 3

@@ -1,5 +1,6 @@
 """Main Game controller, Pygame window setup, and screen state machine for BORDER LINES."""
 
+import asyncio
 import os
 import sys
 from typing import Dict, Optional, Tuple
@@ -8,12 +9,13 @@ import pygame
 
 from game.campaigns.consul import ConsulSession
 from game.campaigns.traveler import TravelerSession
-from game.constants import FPS, GAME_TITLE, RESOLUTIONS, SCREEN_HEIGHT, SCREEN_WIDTH
+from game.constants import FPS, GAME_TITLE, RESOLUTIONS, SCREEN_HEIGHT, SCREEN_WIDTH, WEB_RESOLUTION
 from game.core.loader import GameDatabase, load_game_database
 from game.core.rules import RuleEngine
 from game.i18n import load_translations, set_language
 from game.systems.audio import AudioManager
 from game.systems.progress import ProgressManager
+from game.systems.web import IS_WEB
 from game.ui.gfx import Canvas
 from game.ui.screens import BaseScreen
 from game.ui.screens.consul_screen import ConsulScreen
@@ -100,6 +102,10 @@ class Game:
     def _create_window(self) -> None:
         """Open the window at the chosen resolution (or the desktop size in fullscreen)."""
         settings = self.progress.settings
+        if IS_WEB:
+            # Fixed canvas; the page itself scales it to the size of the browser window
+            self._attach_canvas(pygame.display.set_mode(WEB_RESOLUTION))
+            return
         if settings.fullscreen:
             size, flags = self.desktop_size, pygame.FULLSCREEN
         else:
@@ -133,6 +139,8 @@ class Game:
 
     def toggle_fullscreen(self) -> None:
         """Switch between windowed and fullscreen mode."""
+        if IS_WEB:
+            return  # the itch.io page has its own fullscreen button
         self.progress.settings.fullscreen = not self.progress.settings.fullscreen
         self._create_window()
         self.progress.save()
@@ -244,9 +252,10 @@ class Game:
         self.current_screen.draw(self.canvas)
         pygame.display.flip()
 
-    def run(self) -> None:
+    async def run(self) -> None:
         """Run the main 60 FPS game loop until quit."""
         while self.running:
             self.step_frame()
+            await asyncio.sleep(0)  # gives the browser a chance to show the frame
         self.progress.save()
         pygame.quit()

@@ -76,7 +76,7 @@ class ConsulScreen(BaseScreen):
         self.tooltip = Tooltip()
 
         self.intro_start_btn = Button(
-            pygame.Rect(SCREEN_WIDTH // 2 - 120, 520, 240, 48),
+            pygame.Rect(SCREEN_WIDTH // 2 - 120, 482, 240, 48),
             "OPEN BOOTH WINDOW",
             on_click=self._dismiss_intro,
             bg_color=COLOR_SUCCESS_DARK,
@@ -145,7 +145,7 @@ class ConsulScreen(BaseScreen):
                 on_click=self._on_approve_clicked,
                 bg_color=COLOR_SUCCESS_DARK,
                 subtitle="Grant Border Entry",
-                tooltip="Approve this applicant if all required documents are present and valid.",
+                tooltip="Everything is there and correct.",
             ),
             Button(
                 pygame.Rect(555, SCREEN_HEIGHT - 74, 210, 54),
@@ -153,7 +153,7 @@ class ConsulScreen(BaseScreen):
                 on_click=self._on_deny_clicked,
                 bg_color=COLOR_DANGER_DARK,
                 subtitle="Reject & Cite Violation",
-                tooltip="Deny entry and choose the rule violation (or flag the discrepancy field directly).",
+                tooltip="A document is wrong. Choose the reason.",
             ),
             Button(
                 pygame.Rect(780, SCREEN_HEIGHT - 74, 250, 54),
@@ -162,7 +162,7 @@ class ConsulScreen(BaseScreen):
                 bg_color=COLOR_ACCENT_ORANGE,
                 text_color=(25, 30, 40),
                 subtitle="Return for Incomplete Packet",
-                tooltip="Use when a required document (e.g. Visa, ETA, Insurance) is completely missing from the desk.",
+                tooltip="A required document is not on the desk.",
             ),
         ]
 
@@ -503,7 +503,7 @@ class ConsulScreen(BaseScreen):
 
             # Notice board / directive announcement if present
             if sh.announcement:
-                notice_rect = pygame.Rect(30, 506, 262, 180)
+                notice_rect = pygame.Rect(30, 506, 262, 112)
                 gfx.rect(surface, (52, 42, 34), notice_rect, border_radius=8)
                 gfx.rect(surface, COLOR_ACCENT_GOLD, notice_rect, width=2, border_radius=8)
                 n_hdr = f_bold.render("MINISTRY NOTICE BOARD", True, COLOR_ACCENT_GOLD)
@@ -513,15 +513,15 @@ class ConsulScreen(BaseScreen):
                     sh.announcement,
                     f_small,
                     COLOR_TEXT_MAIN,
-                    pygame.Rect(notice_rect.x + 12, notice_rect.y + 32, notice_rect.width - 24, 140),
+                    pygame.Rect(notice_rect.x + 12, notice_rect.y + 32, notice_rect.width - 24, 74),
                     line_spacing=3,
                 )
             else:
-                tip_rect = pygame.Rect(30, 514, 262, 165)
+                tip_rect = pygame.Rect(30, 506, 262, 112)
                 gfx.rect(surface, COLOR_BG_DARK, tip_rect, border_radius=8)
                 draw_text_wrapped(
                     surface,
-                    "INSPECTION TIP:\nClick any suspicious field on the paper cards (name, expiry, country, balance, or missing stamp) to highlight discrepancies in red before stamping!",
+                    "INSPECTION TIP:\nClick a wrong field on a document to mark it. You get a bonus for that!",
                     f_small,
                     COLOR_TEXT_MUTED,
                     tip_rect.inflate(-20, -20),
@@ -660,7 +660,7 @@ class ConsulScreen(BaseScreen):
         sh = self.session.shift
         surface.dim()
 
-        box = pygame.Rect(SCREEN_WIDTH // 2 - 340, 110, 680, 480)
+        box = pygame.Rect(SCREEN_WIDTH // 2 - 340, 160, 680, 390)
         modal = Panel(box, title=f"SHIFT BRIEFING — {sh.title.upper()}")
         modal.draw(surface, self.app.fonts)
 
@@ -676,11 +676,11 @@ class ConsulScreen(BaseScreen):
             sh.intro_text,
             f_body,
             COLOR_TEXT_MAIN,
-            pygame.Rect(box.x + 28, box.y + 88, box.width - 56, 130),
+            pygame.Rect(box.x + 28, box.y + 86, box.width - 56, 50),
             line_spacing=5,
         )
 
-        rules_box = pygame.Rect(box.x + 28, box.y + 225, box.width - 56, 170)
+        rules_box = pygame.Rect(box.x + 28, box.y + 146, box.width - 56, 156)
         gfx.rect(surface, COLOR_BG_DARK, rules_box, border_radius=8)
         gfx.rect(surface, COLOR_ACCENT_TEAL, rules_box, width=1, border_radius=8)
 

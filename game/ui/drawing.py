@@ -418,7 +418,7 @@ def draw_world_map(
     """
     shapes: Dict[str, Dict[str, list]] = _world()["countries"]  # type: ignore[assignment]
     b = surface.box(rect)
-    key = ("map", b.size, origin_id)
+    key = ("map", b.size, origin_id, tr("SCHENGEN AREA"))
     layer = surface.sprites.get(key)
     if layer is None:
         gfx.gradient(surface, rect, (30, 62, 92), (20, 42, 66), radius=8)

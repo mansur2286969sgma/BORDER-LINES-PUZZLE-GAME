@@ -25,6 +25,7 @@ from game.ui.drawing import (
     draw_land,
     draw_passport_cover,
 )
+from game.systems.web import IS_WEB
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, Tooltip
@@ -63,7 +64,7 @@ class MainMenuScreen(BaseScreen):
                 on_click=self._on_traveler,
                 bg_color=COLOR_ACCENT_BLUE,
                 subtitle=f"Plan Visas & Routes ({t_done}/{len(self.app.db.traveler_levels)} done, stars: {t_stars})",
-                tooltip="Get the right passport, visa, ETA and papers for real countries before the deadline.",
+                tooltip="Collect the papers before the deadline.",
             )
         )
 
@@ -83,7 +84,7 @@ class MainMenuScreen(BaseScreen):
                 subtitle=consul_sub,
                 enabled=consul_unlocked,
                 tooltip=(
-                    "Act as a border officer checking documents against the rulebook."
+                    "Check papers at the border."
                     if consul_unlocked
                     else f"Complete the first {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler Campaign levels to unlock!"
                 ),
@@ -96,7 +97,7 @@ class MainMenuScreen(BaseScreen):
                 "HOW TO PLAY",
                 on_click=self._on_howto,
                 bg_color=COLOR_BG_PANEL_ALT,
-                tooltip="Learn the rules of border control, document prerequisites, and document inspection.",
+                tooltip="Rules and controls.",
             )
         )
 
@@ -106,18 +107,19 @@ class MainMenuScreen(BaseScreen):
                 "SETTINGS",
                 on_click=self._on_settings,
                 bg_color=COLOR_BG_PANEL_ALT,
-                tooltip="Adjust audio volume, mute (M), fullscreen (F11), or UI scale.",
+                tooltip="Sound, language, text size.",
             )
         )
 
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 116, btn_w, 46),
-                "QUIT GAME",
-                on_click=self._on_quit,
-                bg_color=COLOR_BG_PANEL_ALT,
+        if not IS_WEB:
+            self.buttons.append(
+                Button(
+                    pygame.Rect(cx - btn_w // 2, start_y + gap * 2 + 116, btn_w, 46),
+                    "QUIT GAME",
+                    on_click=self._on_quit,
+                    bg_color=COLOR_BG_PANEL_ALT,
+                )
             )
-        )
 
         self.buttons.append(
             Button(
@@ -188,11 +190,8 @@ class MainMenuScreen(BaseScreen):
                 hovered_tip = b.tooltip
 
         audio_txt = "[M] Audio: MUTED" if self.app.progress.settings.muted else "[M] Audio: ON"
-        foot_txt = (
-            f"{audio_txt}  •  [F11] Fullscreen  •  "
-            f"{len(self.app.db.countries)} real countries  •  {len(self.app.db.documents)} document types  •  "
-            f"rules simplified, checked Dec 2026"
-        )
+        fullscreen_txt = "" if IS_WEB else "[F11] Fullscreen  •  "
+        foot_txt = f"{audio_txt}  •  {fullscreen_txt}rules simplified, checked Dec 2026"
         foot = fonts.get(13).render(foot_txt, True, COLOR_TEXT_MUTED)
         surface.blit(foot, (92, SCREEN_HEIGHT - 40))
 

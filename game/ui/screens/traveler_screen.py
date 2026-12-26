@@ -56,7 +56,7 @@ class TravelerScreen(BaseScreen):
         self.tooltip = Tooltip()
 
         self.intro_start_btn = Button(
-            pygame.Rect(SCREEN_WIDTH // 2 - 120, 495, 240, 48),
+            pygame.Rect(SCREEN_WIDTH // 2 - 120, 462, 240, 48),
             "START PLANNING",
             on_click=self._dismiss_intro,
             bg_color=COLOR_SUCCESS_DARK,
@@ -389,7 +389,7 @@ class TravelerScreen(BaseScreen):
                 True,
                 COLOR_ACCENT_GOLD,
             )
-            surface.blit(c_hdr, (info_rect.x + 12, info_rect.y + 6))
+            surface.blit(c_hdr, (info_rect.x + 12, info_rect.y + 8))
 
             if sel_country.id == lvl.origin:
                 line1 = "This is the traveler's home country."
@@ -412,19 +412,16 @@ class TravelerScreen(BaseScreen):
                 extras.append("NO airside transit")
             line2 = "• " + "  |  ".join(extras)
             s1 = f_small.render(fit_text(line1, f_small, info_rect.width - 24), True, COLOR_TEXT_MAIN)
-            surface.blit(s1, (info_rect.x + 12, info_rect.y + 28))
+            surface.blit(s1, (info_rect.x + 12, info_rect.y + 32))
             s2 = f_small.render(fit_text(line2, f_small, info_rect.width - 24), True, COLOR_TEXT_MUTED)
-            surface.blit(s2, (info_rect.x + 12, info_rect.y + 46))
-            if sel_country.fact:
-                s3 = f_small.render(fit_text(f"Real fact: {sel_country.fact}", f_small, info_rect.width - 24), True, (190, 170, 120))
-                surface.blit(s3, (info_rect.x + 12, info_rect.y + 64))
+            surface.blit(s2, (info_rect.x + 12, info_rect.y + 53))
 
         # Goal & Latest Log banner
         if self.session.status_log:
             latest_log = self.session.status_log[-1]
             log_txt = fit_text(f"Log: {latest_log}", f_bold, info_rect.width - 24)
             s_log = f_bold.render(log_txt, True, COLOR_TEXT_BLUE)
-            surface.blit(s_log, (info_rect.x + 12, info_rect.y + 86))
+            surface.blit(s_log, (info_rect.x + 12, info_rect.y + 82))
 
         # 3. Right Panel: Agency Actions
         agency_panel = Panel(pygame.Rect(800, 68, 460, 422), title="CITY BUREAU & TRAVEL AGENCY")
@@ -465,7 +462,7 @@ class TravelerScreen(BaseScreen):
         lvl = self.session.level
         surface.dim()
 
-        box = pygame.Rect(SCREEN_WIDTH // 2 - 330, 130, 660, 440)
+        box = pygame.Rect(SCREEN_WIDTH // 2 - 330, 180, 660, 355)
         modal = Panel(box, title=f"MISSION BRIEFING — LEVEL {lvl.id}: {lvl.title.upper()}")
         modal.draw(surface, self.app.fonts)
 
@@ -481,11 +478,11 @@ class TravelerScreen(BaseScreen):
             lvl.intro_text,
             f_body,
             COLOR_TEXT_MAIN,
-            pygame.Rect(box.x + 28, box.y + 92, box.width - 56, 160),
+            pygame.Rect(box.x + 28, box.y + 88, box.width - 56, 96),
             line_spacing=6,
         )
 
-        goal_box = pygame.Rect(box.x + 28, box.y + 262, box.width - 56, 90)
+        goal_box = pygame.Rect(box.x + 28, box.y + 188, box.width - 56, 72)
         gfx.rect(surface, COLOR_BG_DARK, goal_box, border_radius=8)
         gfx.rect(surface, COLOR_ACCENT_BLUE, goal_box, width=1, border_radius=8)
 
@@ -496,7 +493,7 @@ class TravelerScreen(BaseScreen):
             lvl.goal_text,
             f_body,
             COLOR_TEXT_MAIN,
-            pygame.Rect(goal_box.x + 14, goal_box.y + 34, goal_box.width - 28, 50),
+            pygame.Rect(goal_box.x + 14, goal_box.y + 36, goal_box.width - 28, 30),
         )
 
         self.intro_start_btn.draw(surface, self.app.fonts)

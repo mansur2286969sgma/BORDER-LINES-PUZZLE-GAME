@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 from game.constants import CONSUL_UNLOCK_TRAVELER_LEVELS
 from game.systems.settings import GameSettings
+from game.systems.web import IS_WEB, load_save, store_save
 
 
 class ProgressManager:
@@ -37,11 +38,14 @@ class ProgressManager:
 
     def load(self) -> None:
         """Load progress and settings from JSON, ignoring corrupted files gracefully."""
-        if not os.path.isfile(self.save_path):
-            return
         try:
-            with open(self.save_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            if IS_WEB:
+                data = json.loads(load_save() or "{}")
+            elif os.path.isfile(self.save_path):
+                with open(self.save_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            else:
+                return
             if not isinstance(data, dict):
                 return
             t_stars = data.get("traveler_stars", {})
@@ -71,6 +75,9 @@ class ProgressManager:
             "unlock_all_override": self.unlock_all_override,
             "settings": self.settings.to_dict(),
         }
+        if IS_WEB:
+            store_save(json.dumps(payload))
+            return
         try:
             with open(self.save_path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, indent=2)

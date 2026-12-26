@@ -430,7 +430,10 @@ class DocumentCard:
             )
         if self.compact:
             rows = [r for r in rows if r[0] != "owner_name"]
-        label_w = 48 if self.compact else 62
+        label_w = 62
+        if self.compact:
+            # Narrow cards: just enough room for the longest label
+            label_w = max(48, 8 + max(f_lbl.size(row[1])[0] for row in rows))
         row_step = 21 if self.compact else 19 if (len(rows) >= 4 and self.rect.height < 170) else 24
 
         row_w = self.rect.right - content_x - 8

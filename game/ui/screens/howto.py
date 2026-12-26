@@ -17,6 +17,7 @@ from game.constants import (
 )
 from game.core.models import DocumentInstance, PortraitSpec
 from game.ui.drawing import draw_backdrop, draw_star
+from game.systems.web import IS_WEB
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, DocumentCard, Panel
@@ -90,9 +91,10 @@ class HowToPlayScreen(BaseScreen):
         f_hdr = self.app.fonts.get(28, serif=True)
         f_sec = self.app.fonts.get(18, bold=True)
         f_body = self.app.fonts.get(14)
+        f_point = self.app.fonts.get(16)
         f_mono = self.app.fonts.get(12, bold=True, mono=True)
 
-        title_s = f_hdr.render("HOW TO PLAY — REAL VISA RULES, SIMPLIFIED", True, COLOR_ACCENT_GOLD)
+        title_s = f_hdr.render("HOW TO PLAY", True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (SCREEN_WIDTH // 2 - title_s.get_width() // 2, 30))
 
         # Column 1: Traveler Campaign
@@ -100,24 +102,23 @@ class HowToPlayScreen(BaseScreen):
         col1.draw(surface, self.app.fonts)
 
         t_points = [
-            "• GOAL: Collect all required entry documents and depart before the Deadline Day without running out of Budget.",
-            "• YOUR PASSPORT DECIDES: Kazakhstan citizens are visa-free in China and Turkey, need a K-ETA for Korea, and a visa for the USA, UK, Japan and Schengen.",
-            "• PASSPORT BUFFER: Countries want the passport valid AFTER arrival (Turkey 150 days, USA 180, Schengen 90). Renew it first!",
-            "• CHAINS: Visa form -> interview / biometrics -> visa. Schengen also needs EUR 30,000 insurance.",
-            "• TRANSIT: The USA has no airside transit. Flying through it needs an ESTA or a visa.",
-            "• STAR RATING: Earn up to 3 Stars by finishing quickly with spare money.",
+            "• GOAL: collect the papers and fly out before the deadline.",
+            "• MAP: click a country to see what you need to enter.",
+            "• PASSPORT: it must stay valid for months after arrival. If not, renew it first.",
+            "• VISA: form, then interview or fingerprints, then the visa itself.",
+            "• STARS: the faster and cheaper, the better.",
         ]
         y = 148
         for pt in t_points:
             y = draw_text_wrapped(
                 surface,
                 pt,
-                f_body,
+                f_point,
                 COLOR_TEXT_MAIN,
                 pygame.Rect(54, y, 348, 95),
                 line_spacing=4,
             )
-            y += 12
+            y += 16
 
         for i in range(3):
             draw_star(surface, (165 + i * 48, 632), 16, True)
@@ -127,24 +128,25 @@ class HowToPlayScreen(BaseScreen):
         col2.draw(surface, self.app.fonts)
 
         c_points = [
-            "• UNLOCK: Complete the first 3 Traveler levels (or run with --unlock-all) to unlock the border desk.",
-            "• RULEBOOK [Tab]: Today's date, the passport buffer, and who needs a visa, an ETA (ESTA / UK ETA) or nothing.",
-            "• SCHENGEN: A visa from France, Italy, Spain or Germany is valid in all of them. An ESTA is never a visa!",
-            "• FLAG DISCREPANCIES: Click suspicious fields on paper cards (holder name, expiry date, destination country, bank balance, or missing seal) to highlight them.",
-            "• THREE VERDICTS:\n  1. APPROVE: All required documents are present and valid.\n  2. DENY: A document is expired, forged, unstamped, wrong country, or low funds.\n  3. REQUEST MISSING DOC: A required document is missing from the desk.",
-            "• STRIKES: Wrong verdicts cost a Strike. 3 Strikes fail the shift!",
+            "• OPENS after 3 Traveler levels.",
+            "• CHECK the papers against the rulebook [Tab].",
+            "• MISTAKES: click a wrong field to mark it. You get a bonus for that!",
+            "• APPROVE: everything is there and correct.",
+            "• DENY: a document is wrong.",
+            "• REQUEST: a document is missing.",
+            "• 3 wrong decisions and the shift is over.",
         ]
         y = 148
         for pt in c_points:
             y = draw_text_wrapped(
                 surface,
                 pt,
-                f_body,
+                f_point,
                 COLOR_TEXT_MAIN,
                 pygame.Rect(464, y, 348, 170),
                 line_spacing=4,
             )
-            y += 10
+            y += 16
 
         # Column 3: Anatomy of a Document & Shortcuts
         col3 = Panel(pygame.Rect(856, 95, 388, 585), title="3. DOCUMENT ANATOMY & CONTROLS")
@@ -153,17 +155,16 @@ class HowToPlayScreen(BaseScreen):
         self.sample_card.draw(surface, self.app.fonts, current_day=10)
 
         anat_text = (
-            "Above is a sample Kazakhstan passport:\n"
-            "• Check Holder Name against the applicant.\n"
-            "• Check Expires Day against Today + Buffer.\n"
-            "• Verify the circular Bureau Seal in the corner."
+            "• The name matches the person.\n"
+            "• The passport is valid long enough.\n"
+            "• The round stamp is there."
         )
         draw_text_wrapped(
             surface,
             anat_text,
             f_body,
             COLOR_TEXT_MUTED,
-            pygame.Rect(876, 345, 348, 100),
+            pygame.Rect(876, 350, 348, 90),
             line_spacing=4,
         )
 
@@ -185,6 +186,8 @@ class HowToPlayScreen(BaseScreen):
             ("L", "Language: English / Russian"),
             ("F11", "Toggle Fullscreen"),
         ]
+        if IS_WEB:
+            shortcuts.pop()  # the page has its own fullscreen button
         sy = kb_box.y + 44
         for key_str, desc_str in shortcuts:
             ks = f_mono.render(f"[{key_str}]", True, COLOR_ACCENT_GOLD)

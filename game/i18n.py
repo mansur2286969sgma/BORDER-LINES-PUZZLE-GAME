@@ -17,6 +17,8 @@ import os
 import re
 from typing import Dict, List, Optional, Pattern, Tuple
 
+from game.systems.web import IS_WEB, browser_language
+
 LANGUAGES: Tuple[str, ...] = ("en", "ru")
 _PLACEHOLDER = re.compile(r"\{(\w+)(?::(\w+))?\}")
 _SEPARATORS: Tuple[str, ...] = ("   •   ", "  •  ", "   |   ", "  |  ", "  ←  ")
@@ -76,6 +78,8 @@ def get_language() -> str:
 
 def default_language() -> str:
     """Pick Russian on Russian and Kazakh systems, English everywhere else."""
+    if IS_WEB:
+        return "ru" if browser_language().lower().startswith(("ru", "kk")) else "en"
     try:
         name = (locale.getlocale()[0] or "").lower()
     except (ValueError, TypeError):

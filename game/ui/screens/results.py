@@ -202,9 +202,10 @@ class ResultsScreen(BaseScreen):
         if session.won:
             lines = [
                 f"✓ All entry requirements for {self.app.db.countries[session.level.destination].name} were satisfied on Day {session.state.current_day}.",
-                "✓ Passport validity buffer and required endorsements verified.",
-                f"✓ Remaining travel funds: ${session.state.budget}.",
             ]
+            fact = self.app.db.countries[session.level.destination].fact
+            if fact:
+                lines.append(f"Real fact: {fact}")
             if self.app.progress.is_consul_campaign_unlocked() and session.level.id == 3:
                 lines.append("BONUS: the Border Officer campaign is now open in the main menu!")
             for line in lines:
@@ -212,7 +213,7 @@ class ResultsScreen(BaseScreen):
                     surface,
                     line,
                     f_body,
-                    COLOR_SUCCESS if not line.startswith("BONUS") else COLOR_ACCENT_GOLD,
+                    COLOR_SUCCESS if line.startswith("✓") else COLOR_ACCENT_GOLD,
                     pygame.Rect(rep_box.x + 18, y, rep_box.width - 36, 55),
                 )
                 y += 10
@@ -257,8 +258,6 @@ class ResultsScreen(BaseScreen):
 
         stats_str = (
             f"{session.shift.title}   •   "
-            f"Correct: {session.correct_count}   •   "
-            f"Incorrect: {session.incorrect_count}   •   "
             f"Strikes: {session.strikes}/{session.shift.max_strikes}   •   "
             f"Total Earnings: ${session.earnings}"
         )
@@ -276,8 +275,6 @@ class ResultsScreen(BaseScreen):
         lines = [
             f"• Total Applicants Processed: {session.current_index} of {len(session.queue)}",
             f"• Correct Verdicts: {session.correct_count} (+${session.shift.pay_per_correct} base per correct verdict)",
-            f"• Citations / Strikes Received: {session.strikes} (Max Allowed: {session.shift.max_strikes})",
-            f"• Salary Earned: ${session.earnings}",
             f"• Rule Most Often Missed: {session.most_missed_rule_description()}",
         ]
         y = rep_box.y + 52

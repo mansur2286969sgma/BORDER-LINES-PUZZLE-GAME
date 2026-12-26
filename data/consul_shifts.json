@@ -12,14 +12,13 @@
       "pay_per_correct": 25,
       "penalty_per_wrong": 15,
       "max_strikes": 3,
-      "intro_text": "Welcome to passport control at Astana International Airport, officer. Today is Day 30. Every nationality in today's queue can enter Kazakhstan visa-free for 30 days, so you only check passports: the name must match, the stamp must be there, and the passport must stay valid 90 more days (expiry Day 120 or later).",
+      "intro_text": "First day at work, officer. Nobody in the queue needs a visa, so check only the passports.",
       "active_rules_summary": [
-        "Today is Day 30. Destination: KAZAKHSTAN.",
-        "All nationalities today are VISA-FREE (30 days).",
-        "Passport must be valid until Day 120 or later (90-day buffer).",
-        "Name must match and the passport needs its official stamp."
+        "Nobody needs a visa today.",
+        "Passport valid until Day 120 or later.",
+        "Name matches, the stamp is there."
       ],
-      "announcement": "NOTICE: QazETA (electronic entry permit for visa-free visitors) is in PILOT mode. It is recommended but NOT mandatory. Do not refuse anyone without it.",
+      "announcement": "QazETA is only a pilot. Do not refuse anyone without it.",
       "active_documents": [
         "passport"
       ],
@@ -43,12 +42,11 @@
       "pay_per_correct": 30,
       "penalty_per_wrong": 15,
       "max_strikes": 3,
-      "intro_text": "You are now a border officer at Narita Airport, Tokyo, on Day 40. Most visitors are visa-free in Japan. Citizens of Kazakhstan and China must show a Japan Visitor Visa issued for Japan. The passport must be valid until at least Day 70.",
+      "intro_text": "Tokyo. Most guests need no visa, but some do.",
       "active_rules_summary": [
-        "Today is Day 40. Destination: JAPAN.",
-        "Passport valid until Day 70 or later (30-day buffer).",
+        "Passport valid until Day 70 or later.",
         "Japan Visitor Visa required for: KAZAKHSTAN, CHINA.",
-        "Everyone else in this game: visa-free. Check names and stamps."
+        "Everyone else: no visa."
       ],
       "announcement": "",
       "active_documents": [
@@ -76,14 +74,13 @@
       "pay_per_correct": 35,
       "penalty_per_wrong": 20,
       "max_strikes": 3,
-      "intro_text": "Welcome to Frankfurt, Germany, Day 50. Germany is in the Schengen Area. Citizens of Kazakhstan, China and Turkey need a Schengen visa. Remember: a Schengen visa issued by France, Italy or Spain is valid here too! Visa holders must also show travel insurance with at least EUR 30,000 coverage. Passports must be valid until Day 140.",
+      "intro_text": "Germany is in the Schengen Area, so visas issued by France, Italy or Spain work here too.",
       "active_rules_summary": [
-        "Today is Day 50. Destination: GERMANY (Schengen).",
-        "Passport valid until Day 140 or later (90-day buffer).",
-        "Schengen visa for KAZAKHSTAN, CHINA, TURKEY. A visa from ANY Schengen country is OK.",
-        "Visa holders: travel insurance with EUR 30,000+ coverage."
+        "Passport valid until Day 140 or later.",
+        "Schengen visa (from any Schengen country) for: KAZAKHSTAN, CHINA, TURKEY.",
+        "With a visa: insurance from EUR 30,000."
       ],
-      "announcement": "REMINDER: A visa issued for the UK, USA or Japan is NOT a Schengen visa.",
+      "announcement": "UK, US and Japanese visas are NOT Schengen visas.",
       "active_documents": [
         "passport",
         "visa",
@@ -110,12 +107,11 @@
       "pay_per_correct": 35,
       "penalty_per_wrong": 20,
       "max_strikes": 3,
-      "intro_text": "Heathrow Airport, Day 60. Since 2025 most visa-free visitors need a UK ETA (an online permit). Citizens of Kazakhstan, China and Turkey are 'visa nationals': they need a UK Standard Visitor visa, and an ETA does NOT replace it. Passports must be valid until Day 90.",
+      "intro_text": "London. Some guests need an online permit (UK ETA), others need a real visa. Do not mix them up.",
       "active_rules_summary": [
-        "Today is Day 60. Destination: UNITED KINGDOM.",
         "Passport valid until Day 90 or later.",
         "UK ETA for: USA, EU countries, Japan, Korea, UAE.",
-        "UK Visitor Visa for: KAZAKHSTAN, CHINA, TURKEY. An ETA is NOT enough for them."
+        "UK visa for: KAZAKHSTAN, CHINA, TURKEY."
       ],
       "announcement": "",
       "active_documents": [
@@ -145,14 +141,13 @@
       "pay_per_correct": 40,
       "penalty_per_wrong": 25,
       "max_strikes": 3,
-      "intro_text": "JFK Airport, New York, Day 70. The clock is running: 180 seconds. Visa Waiver Program countries (Japan, Korea, UK, Germany, France, Italy, Spain) use an ESTA. Kazakhstan, China, Turkey and the UAE are not in the program: they need a B1/B2 visa. Passports: valid until Day 250 (6 months, simplified).",
+      "intro_text": "New York. The clock is running: 180 seconds for the whole queue.",
       "active_rules_summary": [
-        "Today is Day 70. Destination: USA. Timed (180s).",
-        "Passport valid until Day 250 or later (180-day buffer, simplified).",
+        "Passport valid until Day 250 or later.",
         "ESTA for: Japan, Korea, UK, Germany, France, Italy, Spain.",
-        "B1/B2 visa for: KAZAKHSTAN, CHINA, TURKEY, UAE. ESTA is not valid for them."
+        "B1/B2 visa for: KAZAKHSTAN, CHINA, TURKEY, UAE."
       ],
-      "announcement": "CBP BULLETIN: Several visa-required travelers are showing up with an ESTA printout. An ESTA is NOT a visa. Deny entry: Wrong Authorization Type.",
+      "announcement": "Some travelers bring an ESTA instead of a visa. An ESTA is NOT a visa.",
       "active_documents": [
         "passport",
         "visa",
@@ -180,12 +175,11 @@
       "pay_per_correct": 45,
       "penalty_per_wrong": 25,
       "max_strikes": 3,
-      "intro_text": "Charles de Gaulle Airport, Paris, Day 80. Your final shift. Everything you learned about Schengen applies: visas from any Schengen state are valid, visa holders need EUR 30,000+ insurance, passports need a 90-day buffer (until Day 170). Watch for forged names and missing stamps. 170 seconds on the clock.",
+      "intro_text": "Paris, the final shift. Everything you have learned, in 170 seconds.",
       "active_rules_summary": [
-        "Today is Day 80. Destination: FRANCE (Schengen). Timed (170s).",
         "Passport valid until Day 170 or later.",
-        "Schengen visa for KAZAKHSTAN, CHINA, TURKEY (any Schengen state).",
-        "Visa holders: insurance EUR 30,000+. Check names and stamps."
+        "Schengen visa (from any Schengen country) for: KAZAKHSTAN, CHINA, TURKEY.",
+        "With a visa: insurance from EUR 30,000."
       ],
       "announcement": "",
       "active_documents": [

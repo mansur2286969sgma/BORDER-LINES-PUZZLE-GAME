@@ -158,7 +158,7 @@ class LevelSelectScreen(BaseScreen):
                     f"{''.join(self.app.db.countries[t].name + ' → ' for t in item.transit_countries)}{dest_country.name}   |   "
                     f"Budget: ${item.start_budget}   |   Deadline: Day {item.deadline_day}"
                 )
-                desc_text = item.goal_text
+                desc_text = ""  # the briefing tells the goal
             else:
                 unlocked = self.app.progress.is_consul_shift_unlocked(item.id)
                 stars = self.app.progress.consul_stars.get(item.id, 0)
@@ -203,10 +203,10 @@ class LevelSelectScreen(BaseScreen):
             )
             t_col = COLOR_TEXT_MAIN if unlocked else COLOR_TEXT_MUTED
             t_surf = f_title.render(title_str, True, t_col)
-            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + (4 if compact else 14)))
+            surface.blit(t_surf, (card_rect.x + 92, card_rect.y + ((14 if not desc_text else 4) if compact else 14)))
 
             m_surf = f_sub.render(meta_text, True, COLOR_ACCENT_GOLD if unlocked else COLOR_TEXT_MUTED)
-            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + (29 if compact else 42)))
+            surface.blit(m_surf, (card_rect.x + 92, card_rect.y + ((41 if not desc_text else 29) if compact else 42)))
 
             draw_text_wrapped(
                 surface,

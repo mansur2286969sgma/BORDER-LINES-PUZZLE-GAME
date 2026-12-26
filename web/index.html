@@ -1,0 +1,110 @@
+<html lang="en"><script src="runtime/pythons.js" type="module" id="site" data-LINES="42" data-CONSOLE="0" data-python="python3.12" data-os="snd,gui" async defer>#<!--
+
+# This part runs in Python inside the browser: unpack the game and start main.py
+import asyncio
+
+
+async def start_game():
+    import json
+    import platform
+    from pathlib import Path
+
+    import embed
+    import pygame  # makes the runtime load pygame before the start button appears
+
+    window = platform.window
+
+    appdir = Path("/data/data/borderlines")
+    appdir.mkdir()
+    cfg = {
+        "io": "url",
+        "type": "mount",
+        "mount": {"point": appdir.as_posix(), "path": "/"},
+        "path": f"/ => {appdir.as_posix()}",
+    }
+    track = window.MM.prepare("borderlines.apk", json.dumps(cfg))
+    while not track.ready:
+        await asyncio.sleep(0.05)
+
+    platform.run_main(PyConfig, loaderhome=appdir / "assets", loadermain=None)
+    while embed.counter() < 0:
+        await asyncio.sleep(0.05)
+
+    main = appdir / "assets" / "main.py"
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=False)
+    __import__(__name__).__file__ = str(main)
+
+    # Browsers allow sound only after a click
+    window.show_start()
+    while not window.started:
+        await asyncio.sleep(0.05)
+    window.MM.UME = True
+
+    await shell.runpy(main)
+
+
+asyncio.run(start_game())
+
+# --></script><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BORDER LINES</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script>
+config = {
+    xtermjs: "0", _sdl2: "canvas", user_canvas: 0, user_canvas_managed: 0, ume_block: 0, can_close: 1,
+    archive: "borderlines", gui_debug: 3, cdn: new URL("runtime/", location.href).href, autorun: 0, PYBUILD: "3.12",
+    quiet: true
+}
+started = false
+const ru = /^(ru|kk)/i.test(navigator.language || "")
+const words = ru
+    ? { load: "Загрузка…", start: "НАЖМИТЕ, ЧТОБЫ НАЧАТЬ", fail: "Не загрузилось. Обновите страницу." }
+    : { load: "Loading…", start: "CLICK TO START", fail: "Loading failed. Please reload the page." }
+</script>
+<style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111d2e; }
+    canvas.emscripten { position: absolute; inset: 0; margin: auto; border: 0; outline: none; }
+    #cover {
+        position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 22px; background: #111d2e;
+        color: #f5f1e7; font: 18px "PT Sans", "Segoe UI", Arial, sans-serif; user-select: none;
+    }
+    #cover h1 { margin: 0; color: #e9c170; font: bold 58px "PT Serif", Georgia, serif; letter-spacing: 1px; }
+    #cover progress { width: 300px; height: 8px; accent-color: #e9c170; }
+    #cover.ready { cursor: pointer; }
+    #cover.ready progress { visibility: hidden; }
+    #cover.ready #status { background: #2b7958; padding: 14px 34px; border-radius: 8px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="cover">
+    <h1>BORDER LINES</h1>
+    <progress id="bar"></progress>
+    <div id="status"></div>
+</div>
+<div id="transfer" hidden><progress id="progress" value="0" max="100"></progress></div>
+<canvas class="emscripten" id="canvas" width="1" height="1" oncontextmenu="event.preventDefault()" tabindex="1"></canvas>
+<script>
+    const cover = document.getElementById("cover"), label = document.getElementById("status")
+    label.textContent = words.load
+    const timeout = setTimeout(() => { label.textContent = words.fail }, 180000)
+
+    function show_start() {
+        clearTimeout(timeout)
+        label.textContent = words.start
+        cover.classList.add("ready")
+        cover.addEventListener("click", () => {
+            started = true
+            label.textContent = words.load
+            setTimeout(() => { cover.remove(); canvas.focus() }, 1500)
+        }, { once: true })
+    }
+
+    // Keep Tab, arrows and Space for the game instead of scrolling the page
+    window.addEventListener("keydown", e => {
+        if (["Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault()
+    })
+</script>
+</body>
+</html>

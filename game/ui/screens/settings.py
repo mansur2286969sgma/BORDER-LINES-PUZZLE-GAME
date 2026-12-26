@@ -16,6 +16,7 @@ from game.constants import (
     SCREEN_WIDTH,
 )
 from game.ui.drawing import draw_backdrop
+from game.systems.web import IS_WEB
 from game.ui.screens import BaseScreen
 from game.ui.widgets import Button, Panel, Slider
 
@@ -116,6 +117,11 @@ class SettingsScreen(BaseScreen):
                 bg_color=COLOR_DANGER_DARK,
             ),
         ]
+        if IS_WEB:
+            # The page controls the window size: drop those two buttons and close the gap
+            del self.buttons[1:3]
+            for b in self.buttons[1:]:
+                b.rect.y -= 52
 
     def _on_sfx_change(self, val: float) -> None:
         self.app.progress.settings.sfx_volume = val
@@ -202,6 +208,8 @@ class SettingsScreen(BaseScreen):
             s_surf = f_info.render(self.status_message, True, COLOR_ACCENT_GOLD)
             surface.blit(s_surf, (box.centerx - s_surf.get_width() // 2, box.bottom - 52))
 
+        if IS_WEB:
+            return
         f_path = self.app.fonts.get(12)
         p_surf = f_path.render(f"Save File: {self.app.progress.save_path}", True, COLOR_TEXT_MUTED)
         surface.blit(p_surf, (box.centerx - p_surf.get_width() // 2, box.bottom - 26))

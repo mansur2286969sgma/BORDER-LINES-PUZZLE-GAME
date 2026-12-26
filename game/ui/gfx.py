@@ -12,6 +12,7 @@ import pygame
 import pygame.gfxdraw
 
 from game.constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from game.systems.web import IS_WEB
 
 Color = Tuple[int, ...]
 Point = Tuple[float, float]
@@ -239,6 +240,15 @@ def circle(cv: Canvas, color: Color, center: Point, radius: float, width: int = 
     cv.img.blit(_disc(cv, r, w, color), (cv.px(center[0]) - r, cv.px(center[1]) - r))
 
 
+def _fill_polygon(img: pygame.Surface, pts: Sequence[Point], color: Color) -> None:
+    if IS_WEB:  # pygame.gfxdraw does not work in the browser build
+        pygame.draw.polygon(img, color, pts)
+        pygame.draw.aalines(img, color, True, pts)
+        return
+    pygame.gfxdraw.aapolygon(img, pts, color)
+    pygame.gfxdraw.filled_polygon(img, pts, color)
+
+
 def polygon(cv: Canvas, color: Color, points: Sequence[Point], width: int = 0) -> None:
     """Anti-aliased polygon, filled (width=0) or outlined."""
     pts = [(cv.px(x), cv.px(y)) for x, y in points]
@@ -246,8 +256,7 @@ def polygon(cv: Canvas, color: Color, points: Sequence[Point], width: int = 0) -
         for a, b in zip(points, list(points[1:]) + [points[0]]):
             line(cv, color, a, b, width)
         return
-    pygame.gfxdraw.aapolygon(cv.img, pts, color)
-    pygame.gfxdraw.filled_polygon(cv.img, pts, color)
+    _fill_polygon(cv.img, pts, color)
 
 
 def line(cv: Canvas, color: Color, start: Point, end: Point, width: float = 1) -> None:
@@ -263,8 +272,7 @@ def line(cv: Canvas, color: Color, start: Point, end: Point, width: float = 1) -
     length = math.hypot(x2 - x1, y2 - y1)
     nx, ny = (y1 - y2) / length * w / 2, (x2 - x1) / length * w / 2
     pts = [(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)]
-    pygame.gfxdraw.aapolygon(cv.img, pts, color)
-    pygame.gfxdraw.filled_polygon(cv.img, pts, color)
+    _fill_polygon(cv.img, pts, color)
 
 
 def rotated(cv: Canvas, key: tuple, size: Tuple[int, int], center: Point, angle: float, painter, alpha: int = 255, zoom: float = 1.0) -> None:
