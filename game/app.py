@@ -84,7 +84,11 @@ class Game:
         try:
             return pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags)
         except pygame.error:
-            # Fallback for dummy video drivers or environments that do not support SCALED
+            # No SCALED support (e.g. no GPU renderer). A failed set_mode leaves the old
+            # window half-destroyed, so restart the display module before the plain fallback.
+            pygame.display.quit()
+            pygame.display.init()
+            pygame.display.set_caption(GAME_TITLE)
             return pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 
     def toggle_fullscreen(self) -> None:
