@@ -12,14 +12,12 @@ data/lang/ru.json holds:
 """
 
 import json
-import locale
 import os
 import re
 from typing import Dict, List, Optional, Pattern, Tuple
 
-from game.systems.web import IS_WEB, browser_language
-
 LANGUAGES: Tuple[str, ...] = ("en", "ru")
+DEFAULT_LANGUAGE: str = "en"
 _PLACEHOLDER = re.compile(r"\{(\w+)(?::(\w+))?\}")
 _SEPARATORS: Tuple[str, ...] = ("   •   ", "  •  ", "   |   ", "  |  ", "  ←  ")
 _CACHE_LIMIT = 4000
@@ -74,17 +72,6 @@ def set_language(lang: str) -> None:
 def get_language() -> str:
     """Return the active language code."""
     return _language
-
-
-def default_language() -> str:
-    """Pick Russian on Russian and Kazakh systems, English everywhere else."""
-    if IS_WEB:
-        return "ru" if browser_language().lower().startswith(("ru", "kk")) else "en"
-    try:
-        name = (locale.getlocale()[0] or "").lower()
-    except (ValueError, TypeError):
-        name = ""
-    return "ru" if name.startswith(("ru", "kk", "kaz")) else "en"
 
 
 def tr(text: str) -> str:

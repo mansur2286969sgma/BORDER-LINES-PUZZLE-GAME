@@ -1,4 +1,4 @@
-"""Browser build (pygbag / WebAssembly): storage and language. On desktop nothing here is used."""
+"""Browser build (pygbag / WebAssembly): storage. On desktop nothing here is used."""
 
 import sys
 from typing import Any, Optional
@@ -28,11 +28,3 @@ def store_save(text: str) -> None:
         _window().localStorage.setItem(_SAVE_KEY, text)
     except Exception:
         pass
-
-
-def browser_language() -> str:
-    """Browser language code, for example 'ru-RU'."""
-    try:
-        return str(_window().navigator.language or "")
-    except Exception:
-        return ""

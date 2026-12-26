@@ -1,10 +1,10 @@
 """Settings model for sound volume, mute, fullscreen, and UI scaling."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, Tuple
 
 from game.constants import DEFAULT_MUSIC_VOLUME, DEFAULT_RESOLUTION, DEFAULT_SFX_VOLUME, RESOLUTIONS
-from game.i18n import LANGUAGES, default_language
+from game.i18n import DEFAULT_LANGUAGE, LANGUAGES
 
 
 @dataclass
@@ -17,7 +17,7 @@ class GameSettings:
     fullscreen: bool = False
     resolution: Tuple[int, int] = DEFAULT_RESOLUTION
     ui_scale: float = 1.0
-    language: str = field(default_factory=default_language)
+    language: str = DEFAULT_LANGUAGE
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize settings to a JSON-friendly dictionary."""
@@ -44,7 +44,7 @@ class GameSettings:
             ui_scale = max(0.85, min(1.25, float(raw.get("ui_scale", 1.0))))
             language = raw.get("language")
             if language not in LANGUAGES:
-                language = default_language()
+                language = DEFAULT_LANGUAGE
             resolution = tuple(raw.get("resolution", DEFAULT_RESOLUTION))
             if resolution not in RESOLUTIONS:
                 resolution = DEFAULT_RESOLUTION

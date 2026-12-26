@@ -57,10 +57,7 @@ config = {
     quiet: true
 }
 started = false
-const ru = /^(ru|kk)/i.test(navigator.language || "")
-const words = ru
-    ? { load: "Загрузка…", start: "НАЖМИТЕ, ЧТОБЫ НАЧАТЬ", fail: "Не загрузилось. Обновите страницу." }
-    : { load: "Loading…", start: "CLICK TO START", fail: "Loading failed. Please reload the page." }
+const words = { load: "Loading…", start: "CLICK TO START", fail: "Loading failed. Please reload the page." }
 </script>
 <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #111d2e; }
