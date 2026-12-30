@@ -19,6 +19,10 @@ class ProgressManager:
         self.traveler_stars: Dict[int, int] = {}
         self.consul_stars: Dict[int, int] = {}
         self.consul_best_scores: Dict[int, int] = {}
+        self.run_best: int = 0
+        self.run_count: int = 0
+        self.run_wins: int = 0
+        self.daily_scores: Dict[str, int] = {}
         self.unlock_all_override: bool = False
         self.settings: GameSettings = GameSettings()
         self.load()
@@ -57,6 +61,12 @@ class ProgressManager:
             c_scores = data.get("consul_best_scores", {})
             if isinstance(c_scores, dict):
                 self.consul_best_scores = {int(k): int(v) for k, v in c_scores.items()}
+            run = data.get("on_the_run", {})
+            if isinstance(run, dict):
+                self.run_best = int(run.get("best", 0))
+                self.run_count = int(run.get("count", 0))
+                self.run_wins = int(run.get("wins", 0))
+                self.daily_scores = {str(k): int(v) for k, v in run.get("daily", {}).items()}
             self.unlock_all_override = bool(data.get("unlock_all_override", False))
             self.settings = GameSettings.from_dict(data.get("settings", {}))
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -72,6 +82,12 @@ class ProgressManager:
             "traveler_stars": {str(k): v for k, v in self.traveler_stars.items()},
             "consul_stars": {str(k): v for k, v in self.consul_stars.items()},
             "consul_best_scores": {str(k): v for k, v in self.consul_best_scores.items()},
+            "on_the_run": {
+                "best": self.run_best,
+                "count": self.run_count,
+                "wins": self.run_wins,
+                "daily": self.daily_scores,
+            },
             "unlock_all_override": self.unlock_all_override,
             "settings": self.settings.to_dict(),
         }
@@ -95,6 +111,8 @@ class ProgressManager:
         self.traveler_stars.clear()
         self.consul_stars.clear()
         self.consul_best_scores.clear()
+        self.run_best = self.run_count = self.run_wins = 0
+        self.daily_scores.clear()
         self.unlock_all_override = False
         self.save()
 
@@ -134,6 +152,20 @@ class ProgressManager:
         if stars > prev:
             self.traveler_stars[level_id] = stars
         self.save()
+
+    def record_run(self, score: int, won: bool, daily: str = "") -> bool:
+        """Record a finished On the Run game. Returns True if it is a new best score."""
+        best = self.daily_scores.get(daily, 0) if daily else self.run_best
+        self.run_count += 1
+        self.run_wins += int(won)
+        self.run_best = max(self.run_best, score)
+        if daily:
+            # Only the last weeks are kept
+            self.daily_scores[daily] = max(best, score)
+            for old in sorted(self.daily_scores)[:-30]:
+                del self.daily_scores[old]
+        self.save()
+        return score > best
 
     def record_consul_completion(self, shift_id: int, stars: int, earnings: int) -> None:
         """Record stars and earnings on a Consul shift and save progress."""

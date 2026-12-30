@@ -11,7 +11,8 @@
         "text": "The factory never shipped the goods.",
         "proof": 30,
         "cost": 60,
-        "days": 3
+        "days": 3,
+        "icon": "paper"
       }
     },
     "turkey": {
@@ -21,7 +22,8 @@
         "text": "Viktor was in Istanbul that week, not you.",
         "proof": 25,
         "cost": 40,
-        "days": 3
+        "days": 3,
+        "icon": "key"
       }
     },
     "uae": {
@@ -31,7 +33,8 @@
         "text": "The money went through Viktor's company.",
         "proof": 35,
         "cost": 110,
-        "days": 4
+        "days": 4,
+        "icon": "paper"
       }
     },
     "south_korea": {
@@ -41,7 +44,8 @@
         "text": "The deleted emails are still there.",
         "proof": 35,
         "cost": 80,
-        "days": 3
+        "days": 3,
+        "icon": "disk"
       }
     },
     "japan": {
@@ -51,7 +55,8 @@
         "text": "She saw who signed the payments.",
         "proof": 45,
         "cost": 60,
-        "days": 4
+        "days": 4,
+        "icon": "person_f"
       }
     },
     "germany": {
@@ -61,7 +66,8 @@
         "text": "Every transfer, with a name next to it.",
         "proof": 45,
         "cost": 100,
-        "days": 4
+        "days": 4,
+        "icon": "paper"
       }
     },
     "france": {
@@ -71,7 +77,8 @@
         "text": "He brags about the plan.",
         "proof": 40,
         "cost": 80,
-        "days": 3
+        "days": 3,
+        "icon": "letter"
       }
     },
     "italy": {
@@ -81,7 +88,8 @@
         "text": "He carried the cash and is tired of lying.",
         "proof": 40,
         "cost": 90,
-        "days": 4
+        "days": 4,
+        "icon": "person_m"
       }
     },
     "spain": {
@@ -91,7 +99,8 @@
         "text": "Bought a week after the money vanished.",
         "proof": 40,
         "cost": 70,
-        "days": 3
+        "days": 3,
+        "icon": "house"
       }
     },
     "uk": {
@@ -101,7 +110,8 @@
         "text": "The auditors warned the board. Nobody listened.",
         "proof": 50,
         "cost": 120,
-        "days": 4
+        "days": 4,
+        "icon": "paper"
       }
     },
     "usa": {
@@ -111,8 +121,163 @@
         "text": "Your signature on it is a forgery.",
         "proof": 60,
         "cost": 140,
-        "days": 5
+        "days": 5,
+        "icon": "letter"
       }
     }
-  }
+  },
+  "events": [
+    {
+      "text": "A taxi driver has seen your photo in the news.",
+      "choices": [
+        {
+          "label": "Pay him",
+          "result": "He forgets your face.",
+          "money": -40
+        },
+        {
+          "label": "Jump out",
+          "result": "He is already on the phone.",
+          "heat": 8
+        }
+      ]
+    },
+    {
+      "text": "A stranger asks you to carry a small package.",
+      "choices": [
+        {
+          "label": "Take it",
+          "result": "It ticks. It is only a clock.",
+          "money": 120,
+          "heat": 12
+        },
+        {
+          "label": "Say no",
+          "result": "He finds somebody else."
+        }
+      ]
+    },
+    {
+      "text": "A lost wallet: $150 and an address.",
+      "choices": [
+        {
+          "label": "Keep it",
+          "result": "The owner calls the police.",
+          "money": 150,
+          "heat": 9
+        },
+        {
+          "label": "Return it",
+          "result": "The owner is a retired judge. He makes a call.",
+          "heat": -10
+        }
+      ]
+    },
+    {
+      "text": "An old friend offers you his sofa.",
+      "choices": [
+        {
+          "label": "Stay two days",
+          "result": "Nobody looks for you behind a sofa.",
+          "days": 2,
+          "heat": -14
+        },
+        {
+          "label": "Keep moving",
+          "result": "He never asks why."
+        }
+      ]
+    },
+    {
+      "text": "The receptionist wants to see your passport again.",
+      "choices": [
+        {
+          "label": "Offer her cash",
+          "result": "She likes this passport much more.",
+          "money": -30
+        },
+        {
+          "label": "Show it",
+          "result": "She writes everything down.",
+          "heat": 7
+        }
+      ]
+    },
+    {
+      "text": "A journalist wants your side of the story.",
+      "choices": [
+        {
+          "label": "Talk",
+          "result": "Front page. Voss reads newspapers too.",
+          "money": 140,
+          "trace": true
+        },
+        {
+          "label": "Hang up",
+          "result": "No comment is also a comment."
+        }
+      ]
+    },
+    {
+      "text": "Viktor calls you. He is laughing.",
+      "choices": [
+        {
+          "label": "Trace the call",
+          "result": "You scared him. He will burn things later.",
+          "money": -50,
+          "save_leads": 6
+        },
+        {
+          "label": "Break the phone",
+          "result": "Nobody can track you now.",
+          "heat": -6
+        }
+      ]
+    },
+    {
+      "text": "A man in the park sells a police radio.",
+      "choices": [
+        {
+          "label": "Buy it",
+          "result": "You send Voss to the wrong street for days.",
+          "money": -70,
+          "delay": 4
+        },
+        {
+          "label": "Walk away",
+          "result": "Behind you the radio says your name."
+        }
+      ]
+    },
+    {
+      "text": "A street artist drew you. It looks exactly like you.",
+      "choices": [
+        {
+          "label": "Buy the portrait",
+          "result": "The most expensive selfie of your life.",
+          "money": -35
+        },
+        {
+          "label": "Leave it",
+          "result": "It hangs next to your wanted poster now.",
+          "heat": 7
+        }
+      ]
+    },
+    {
+      "text": "A kid asks: are you the man from the poster?",
+      "choices": [
+        {
+          "label": "Buy him ice cream",
+          "result": "He says the man on the poster is uglier.",
+          "money": -10
+        },
+        {
+          "label": "Run",
+          "result": "Only guilty people run that fast.",
+          "heat": 6
+        }
+      ]
+    }
+  ]
 }

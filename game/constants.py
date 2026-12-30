@@ -6,8 +6,9 @@ Color = Tuple[int, int, int]
 
 # Window & display settings
 GAME_TITLE: str = "BORDER LINES"
-GAME_VERSION: str = "v.5"  # shown in the menu, to tell builds apart
-GAME_SUBTITLE: str = "Real Visa Rules. Real Borders. Real Paperwork."
+GAME_VERSION: str = "v.6"  # shown in the menu, to tell builds apart
+GAME_SUBTITLE: str = "You have a fake passport. She has your photo."
+GAME_URL: str = "https://mansurkrutoybillionaire07.itch.io/border-lines"
 # Virtual layout size; the window itself can have any resolution
 SCREEN_WIDTH: int = 1280
 SCREEN_HEIGHT: int = 720
@@ -17,7 +18,7 @@ DEFAULT_RESOLUTION: Tuple[int, int] = (1920, 1080)
 WEB_RESOLUTION: Tuple[int, int] = (1600, 900)
 
 # Campaign unlock rule
-CONSUL_UNLOCK_TRAVELER_LEVELS: int = 3
+CONSUL_UNLOCK_TRAVELER_LEVELS: int = 0  # 0 = the officer campaign is open from the start
 MAX_STRIKES_DEFAULT: int = 3
 
 # Audio settings

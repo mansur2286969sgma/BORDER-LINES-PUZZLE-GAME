@@ -1,4 +1,4 @@
-"""Browser build (pygbag / WebAssembly): storage. On desktop nothing here is used."""
+"""Browser build (pygbag / WebAssembly): storage and clipboard."""
 
 import sys
 from typing import Any, Optional
@@ -28,3 +28,18 @@ def store_save(text: str) -> None:
         _window().localStorage.setItem(_SAVE_KEY, text)
     except Exception:
         pass
+
+
+def copy_text(text: str) -> bool:
+    """Put text on the clipboard. True if it worked."""
+    try:
+        if IS_WEB:
+            return bool(_window().copy_text(text))
+        import pygame
+
+        if not pygame.scrap.get_init():
+            pygame.scrap.init()
+        pygame.scrap.put_text(text)  # type: ignore[attr-defined]  # pygame-ce only
+        return True
+    except Exception:  # no clipboard, or it is blocked
+        return False

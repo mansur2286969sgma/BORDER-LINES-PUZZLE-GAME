@@ -4,16 +4,16 @@ from typing import List, TYPE_CHECKING
 
 import pygame
 
-from game.ui import gfx
+from game.ui import chase, gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
     COLOR_ACCENT_GOLD,
+    COLOR_ACCENT_PURPLE,
     COLOR_ACCENT_TEAL,
     COLOR_BG_PANEL_ALT,
     COLOR_DANGER_DARK,
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
-    CONSUL_UNLOCK_TRAVELER_LEVELS,
     GAME_SUBTITLE,
     GAME_TITLE,
     GAME_VERSION,
@@ -25,10 +25,10 @@ from game.ui.drawing import (
     draw_boarding_pass,
     draw_flag,
     draw_land,
-    draw_passport_cover,
 )
 from game.systems.web import IS_WEB
 from game.ui.screens import BaseScreen
+from game.ui.screens.fugitive_screen import today
 from game.ui.theme import draw_text_wrapped
 from game.ui.widgets import Button, Tooltip
 
@@ -51,97 +51,42 @@ class MainMenuScreen(BaseScreen):
 
     def _build_buttons(self) -> None:
         self.buttons.clear()
-        cx = 290
-        btn_w = 400
-        btn_h = 60
-        start_y = 270
-        gap = 72
+        progress = self.app.progress
+        x, w, half = 90, 420, 205
 
-        t_done = self.app.progress.completed_traveler_count()
-        t_stars = sum(self.app.progress.traveler_stars.values())
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y, btn_w, btn_h),
-                "TRAVELER CAMPAIGN",
-                on_click=self._on_traveler,
-                bg_color=COLOR_ACCENT_BLUE,
-                subtitle=f"Plan Visas & Routes ({t_done}/{len(self.app.db.traveler_levels)} done, stars: {t_stars})",
-                tooltip="Collect the papers before the deadline.",
-            )
-        )
+        def add(rect: pygame.Rect, text: str, on_click, color, subtitle: str = "", tip: str = "") -> None:
+            self.buttons.append(Button(rect, text, on_click, color, subtitle=subtitle, tooltip=tip))
 
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap, btn_w, btn_h),
-                "ON THE RUN",
-                on_click=self._on_fugitive,
-                bg_color=COLOR_DANGER_DARK,
-                subtitle="Strategy: find proof, stay free",
-                tooltip="Clear your name before the hearing. Every run is different.",
-            )
+        add(
+            pygame.Rect(x, 262, w, 78), "PLAY: ON THE RUN", self._on_fugitive, COLOR_DANGER_DARK,
+            f"Best: {progress.run_best}" if progress.run_best else "Clear your name. Do not get caught.",
+            "A chase around the world. Every run is different.",
         )
-
-        consul_unlocked = self.app.progress.is_consul_campaign_unlocked()
-        c_stars = sum(self.app.progress.consul_stars.values())
-        consul_sub = (
-            f"Inspect Applicants at the Desk (stars: {c_stars}/{3 * len(self.app.db.consul_shifts)})"
-            if consul_unlocked
-            else f"Locked — Complete {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler levels to unlock"
+        done = progress.daily_scores.get(today())
+        add(
+            pygame.Rect(x, 352, w, 60), "DAILY CASE", self._on_daily, COLOR_ACCENT_PURPLE,
+            f"Your best today: {done}" if done else "A new case every day, the same for everyone",
         )
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 2, btn_w, btn_h),
-                "BORDER OFFICER CAMPAIGN" if consul_unlocked else "BORDER OFFICER (LOCKED)",
-                on_click=self._on_consul,
-                bg_color=COLOR_ACCENT_TEAL,
-                subtitle=consul_sub,
-                enabled=consul_unlocked,
-                tooltip=(
-                    "Check papers at the border."
-                    if consul_unlocked
-                    else f"Complete the first {CONSUL_UNLOCK_TRAVELER_LEVELS} Traveler Campaign levels to unlock!"
-                ),
-            )
+        t_done = progress.completed_traveler_count()
+        add(
+            pygame.Rect(x, 434, half, 60), "TRAVELER", self._on_traveler, COLOR_ACCENT_BLUE,
+            f"Visa puzzles: {t_done}/{len(self.app.db.traveler_levels)}", "Collect the papers before the deadline.",
         )
-
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 3, btn_w, 46),
-                "HOW TO PLAY",
-                on_click=self._on_howto,
-                bg_color=COLOR_BG_PANEL_ALT,
-                tooltip="Rules and controls.",
-            )
+        stars = sum(progress.consul_stars.values())
+        add(
+            pygame.Rect(x + w - half, 434, half, 60), "BORDER OFFICER", self._on_consul, COLOR_ACCENT_TEAL,
+            f"Stars: {stars}/{3 * len(self.app.db.consul_shifts)}", "Check papers at the border.",
         )
-
-        self.buttons.append(
-            Button(
-                pygame.Rect(cx - btn_w // 2, start_y + gap * 3 + 58, btn_w, 46),
-                "SETTINGS",
-                on_click=self._on_settings,
-                bg_color=COLOR_BG_PANEL_ALT,
-                tooltip="Sound, language, text size.",
-            )
+        add(pygame.Rect(x, 508, half, 46), "HOW TO PLAY", self._on_howto, COLOR_BG_PANEL_ALT, "", "Rules and controls.")
+        add(
+            pygame.Rect(x + w - half, 508, half, 46), "SETTINGS", self._on_settings, COLOR_BG_PANEL_ALT, "",
+            "Sound, language, text size.",
         )
-
         if not IS_WEB:
-            self.buttons.append(
-                Button(
-                    pygame.Rect(cx - btn_w // 2, start_y + gap * 3 + 116, btn_w, 46),
-                    "QUIT GAME",
-                    on_click=self._on_quit,
-                    bg_color=COLOR_BG_PANEL_ALT,
-                )
-            )
-
-        self.buttons.append(
-            Button(
-                pygame.Rect(SCREEN_WIDTH - 156, 32, 132, 44),
-                "RU / EN  [L]",
-                on_click=self._on_language,
-                bg_color=COLOR_ACCENT_TEAL,
-                tooltip="Switch the game language: English / Russian.",
-            )
+            add(pygame.Rect(x, 566, w, 46), "QUIT GAME", self._on_quit, COLOR_BG_PANEL_ALT)
+        add(
+            pygame.Rect(SCREEN_WIDTH - 156, 32, 132, 44), "RU / EN  [L]", self._on_language, COLOR_ACCENT_TEAL, "",
+            "Switch the game language: English / Russian.",
         )
 
     def _on_language(self) -> None:
@@ -155,6 +100,10 @@ class MainMenuScreen(BaseScreen):
     def _on_fugitive(self) -> None:
         self.app.audio.play("click")
         self.app.start_fugitive_run()
+
+    def _on_daily(self) -> None:
+        self.app.audio.play("click")
+        self.app.start_fugitive_run(today())
 
     def _on_consul(self) -> None:
         self.app.audio.play("click")
@@ -190,15 +139,15 @@ class MainMenuScreen(BaseScreen):
 
         fonts = self.app.fonts
         title = fonts.get(58, serif=True).render(GAME_TITLE, True, COLOR_ACCENT_GOLD)
-        surface.blit(title, (88, 66))
-        gfx.line(surface, COLOR_ACCENT_GOLD, (92, 148), (176, 148), 3)
+        surface.blit(title, (88, 56))
+        gfx.line(surface, COLOR_ACCENT_GOLD, (92, 138), (176, 138), 3)
         draw_text_wrapped(
-            surface, GAME_SUBTITLE, fonts.get(18), COLOR_TEXT_MAIN, pygame.Rect(90, 160, 460, 60)
+            surface, GAME_SUBTITLE, fonts.get(20), COLOR_TEXT_MAIN, pygame.Rect(90, 152, 460, 60)
         )
 
         # Flags of all countries in the game
         for idx, cspec in enumerate(self.app.db.countries.values()):
-            draw_flag(surface, pygame.Rect(91 + idx * 33, 222, 27, 18), cspec.flag)
+            draw_flag(surface, pygame.Rect(91 + idx * 35, 212, 27, 18), cspec.flag)
 
         hovered_tip = ""
         for b in self.buttons:
@@ -216,7 +165,7 @@ class MainMenuScreen(BaseScreen):
             self.tooltip.draw(surface, hovered_tip, self.app.mouse_pos(), fonts)
 
     def _draw_artwork(self, surface: gfx.Canvas) -> None:
-        """World map, passport and boarding pass."""
+        """World map, the hero's poster, Voss, and the red thread between them."""
         area = pygame.Rect(560, 110, 700, 420)
         key = ("menu_land",)
         layer = surface.sprites.get(key)
@@ -226,7 +175,13 @@ class MainMenuScreen(BaseScreen):
             surface.sprites[key] = surface.img.subsurface(box).copy()
         else:
             surface.img.blit(layer, surface.box(area).topleft)
-        gfx.shadow(surface, pygame.Rect(810, 215, 230, 330), radius=30, blur=34, dy=16, alpha=130)
-        draw_passport_cover(surface, (925, 370), -9.0, self.app.fonts)
-        gfx.shadow(surface, pygame.Rect(930, 500, 300, 110), radius=30, blur=30, dy=10, alpha=120)
-        draw_boarding_pass(surface, (1070, 550), 7.0, self.app.fonts)
+        fonts = self.app.fonts
+        gfx.shadow(surface, pygame.Rect(660, 180, 290, 400), radius=8, blur=34, dy=16, alpha=130)
+        chase.draw_wanted_poster(surface, fonts, (805, 372), 4.0)
+        chase.draw_photo_of_voss(surface, fonts, (1090, 330), -5.0)
+        a, b = (805 - 13, 372 - 188), (1090 + 12, 330 - 128)
+        chase.draw_string(surface, a, b)
+        chase.draw_pin(surface, a)
+        chase.draw_pin(surface, b)
+        gfx.shadow(surface, pygame.Rect(948, 539, 300, 110), radius=30, blur=30, dy=10, alpha=120)
+        draw_boarding_pass(surface, (1098, 590), 7.0, fonts)

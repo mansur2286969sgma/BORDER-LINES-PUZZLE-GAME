@@ -224,9 +224,14 @@ def draw_guilloche(surface: gfx.Canvas, rect: pygame.Rect) -> None:
     surface.img.blit(spr, b.topleft)
 
 
-def draw_portrait(surface: gfx.Canvas, rect: pygame.Rect, spec: PortraitSpec) -> None:
+def draw_portrait(
+    surface: gfx.Canvas,
+    rect: pygame.Rect,
+    spec: PortraitSpec,
+    background: Tuple[Tuple[int, int, int], Tuple[int, int, int]] = ((226, 234, 241), (196, 209, 221)),
+) -> None:
     """Draw a passport-photo style portrait; everything scales with the photo height."""
-    gfx.gradient(surface, rect, (226, 234, 241), (196, 209, 221), radius=5)
+    gfx.gradient(surface, rect, *background, radius=5)
     surface.set_clip(rect)
     u = min(rect.width / 0.86, rect.height) / 100.0
     cx = float(rect.centerx)
@@ -388,13 +393,19 @@ def _project(lon: float, lat: float, rect: pygame.Rect) -> Tuple[float, float]:
     return rect.x + (lon + 128.0) / 280.0 * rect.width, rect.y + (72.0 - lat) / 78.0 * rect.height
 
 
+def map_pin(cid: str, rect: pygame.Rect) -> Tuple[float, float]:
+    """Where the capital of a country is on a map drawn inside rect."""
+    lon, lat = _world()["countries"][cid]["capital"]  # type: ignore[index]
+    return _project(lon, lat, rect)
+
+
 def draw_land(surface: gfx.Canvas, rect: pygame.Rect, color: Tuple[int, int, int]) -> None:
     """Draw all land masses inside rect."""
     for shape in _world()["land"]:  # type: ignore[union-attr]
         gfx.polygon(surface, color, [_project(x, y, rect) for x, y in shape])
 
 
-def _arc(p1: Tuple[float, float], p2: Tuple[float, float], steps: int = 28) -> List[Tuple[float, float]]:
+def flight_arc(p1: Tuple[float, float], p2: Tuple[float, float], steps: int = 28) -> List[Tuple[float, float]]:
     """Curved flight path between two points."""
     lift = min(46.0, 0.22 * math.hypot(p2[0] - p1[0], p2[1] - p1[1]))
     mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 - 2 * lift
@@ -485,7 +496,7 @@ def draw_world_map(
     # Flight route
     chain = [c for c in [location_id or origin_id, *transit_ids, destination_id] if pin(c)]
     for a, c in zip(chain, chain[1:]):
-        path = _arc(pin(a), pin(c))  # type: ignore[arg-type]
+        path = flight_arc(pin(a), pin(c))  # type: ignore[arg-type]
         for i in range(0, len(path) - 1, 2):
             gfx.line(surface, COLOR_ACCENT_GOLD, path[i], path[i + 1], 2)
         mid = len(path) // 2

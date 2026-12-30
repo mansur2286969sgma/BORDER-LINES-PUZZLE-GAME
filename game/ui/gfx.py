@@ -241,7 +241,8 @@ def circle(cv: Canvas, color: Color, center: Point, radius: float, width: int = 
 
 
 def _fill_polygon(img: pygame.Surface, pts: Sequence[Point], color: Color) -> None:
-    if IS_WEB:  # pygame.gfxdraw does not work in the browser build
+    if IS_WEB or img.get_flags() & pygame.SRCALPHA:
+        # pygame.gfxdraw does not work in the browser build and leaves dots on transparent layers
         pygame.draw.polygon(img, color, pts)
         pygame.draw.aalines(img, color, True, pts)
         return

@@ -1,6 +1,6 @@
 """How to Play screen with illustrated procedural explanations of both campaigns."""
 
-from typing import TYPE_CHECKING
+from typing import Sequence, TYPE_CHECKING
 
 import pygame
 
@@ -16,7 +16,7 @@ from game.constants import (
     SCREEN_WIDTH,
 )
 from game.core.models import DocumentInstance, PortraitSpec
-from game.ui.drawing import draw_backdrop, draw_star
+from game.ui.drawing import draw_backdrop
 from game.systems.web import IS_WEB
 from game.ui.screens import BaseScreen
 from game.ui.theme import draw_text_wrapped
@@ -84,7 +84,7 @@ class HowToPlayScreen(BaseScreen):
         self.back_button.update(dt)
 
     def draw(self, surface: gfx.Canvas) -> None:
-        """Render the 3 illustrated guide columns."""
+        """Render the three guide columns."""
         draw_backdrop(surface)
         self.back_button.draw(surface, self.app.fonts)
 
@@ -97,56 +97,50 @@ class HowToPlayScreen(BaseScreen):
         title_s = f_hdr.render("HOW TO PLAY", True, COLOR_ACCENT_GOLD)
         surface.blit(title_s, (SCREEN_WIDTH // 2 - title_s.get_width() // 2, 30))
 
-        # Column 1: Traveler Campaign
-        col1 = Panel(pygame.Rect(36, 95, 385, 585), title="1. TRAVELER (PLANNING)")
-        col1.draw(surface, self.app.fonts)
+        def points(texts: Sequence[str], x: int, y: int, gap: int) -> int:
+            for text in texts:
+                y = draw_text_wrapped(
+                    surface, text, f_point, COLOR_TEXT_MAIN, pygame.Rect(x, y, 348, 95), line_spacing=4
+                ) + gap
+            return y
 
-        t_points = [
-            "• GOAL: collect the papers and fly out before the deadline.",
-            "• MAP: click a country to see what you need to enter.",
-            "• PASSPORT: it must stay valid for months after arrival. If not, renew it first.",
-            "• VISA: form, then interview or fingerprints, then the visa itself.",
-            "• STARS: the faster and cheaper, the better.",
-        ]
-        y = 148
-        for pt in t_points:
-            y = draw_text_wrapped(
-                surface,
-                pt,
-                f_point,
-                COLOR_TEXT_MAIN,
-                pygame.Rect(54, y, 348, 95),
-                line_spacing=4,
-            )
-            y += 16
+        # Column 1: On the Run
+        Panel(pygame.Rect(36, 95, 385, 585), title="1. ON THE RUN").draw(surface, self.app.fonts)
+        points(
+            (
+                "• GOAL: bring 100 proof home before day 60.",
+                "• VOSS: the big number shows when she is here. Leave in time!",
+                "• BORDER: officers ask about your trip or your fake name.",
+                "• TRACES: open work and real visas call Voss. You can use that to trick her.",
+                "• FIRE: Viktor burns two pieces of evidence. Look at the red tags.",
+                "• CAUGHT? Run, pay the driver or show her 60 proof.",
+                "• COURT: remember where you found what.",
+            ),
+            54, 148, 14,
+        )
 
-        for i in range(3):
-            draw_star(surface, (165 + i * 48, 632), 16, True)
-
-        # Column 2: Consul Campaign
-        col2 = Panel(pygame.Rect(446, 95, 385, 585), title="2. BORDER OFFICER (INSPECTION)")
-        col2.draw(surface, self.app.fonts)
-
-        c_points = [
-            "• OPENS after 3 Traveler levels.",
-            "• CHECK the papers against the rulebook [Tab].",
-            "• MISTAKES: click a wrong field to mark it. You get a bonus for that!",
-            "• APPROVE: everything is there and correct.",
-            "• DENY: a document is wrong.",
-            "• REQUEST: a document is missing.",
-            "• 3 wrong decisions and the shift is over.",
-        ]
-        y = 148
-        for pt in c_points:
-            y = draw_text_wrapped(
-                surface,
-                pt,
-                f_point,
-                COLOR_TEXT_MAIN,
-                pygame.Rect(464, y, 348, 170),
-                line_spacing=4,
-            )
-            y += 16
+        # Column 2: the two classic campaigns
+        Panel(pygame.Rect(446, 95, 385, 585), title="2. TRAVELER AND BORDER OFFICER").draw(surface, self.app.fonts)
+        surface.blit(f_sec.render("TRAVELER", True, COLOR_TEXT_TEAL), (464, 142))
+        y = points(
+            (
+                "• Collect the papers and fly out before the deadline.",
+                "• Click a country to see what you need to enter.",
+                "• The faster and cheaper, the more stars.",
+            ),
+            464, 170, 9,
+        )
+        surface.blit(f_sec.render("BORDER OFFICER", True, COLOR_TEXT_TEAL), (464, y + 12))
+        points(
+            (
+                "• CHECK the papers against the rulebook [Tab].",
+                "• MISTAKES: click a wrong field to mark it. You get a bonus for that!",
+                "• DENY: a document is wrong.",
+                "• REQUEST: a document is missing.",
+                "• 3 wrong decisions and the shift is over.",
+            ),
+            464, y + 40, 9,
+        )
 
         # Column 3: Anatomy of a Document & Shortcuts
         col3 = Panel(pygame.Rect(856, 95, 388, 585), title="3. DOCUMENT ANATOMY & CONTROLS")

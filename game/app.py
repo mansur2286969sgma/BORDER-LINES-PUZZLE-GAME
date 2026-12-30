@@ -217,11 +217,11 @@ class Game:
         self.audio.play_music(OFFICER_MUSIC)
         self.change_screen("consul")
 
-    def start_fugitive_run(self) -> None:
-        """Start a new On the Run game with random leads."""
+    def start_fugitive_run(self, daily: str = "") -> None:
+        """Start On the Run: a random case, or the case of the day (daily = its date)."""
         fs = self.screens["fugitive"]
         if isinstance(fs, FugitiveScreen):
-            fs.new_run()
+            fs.new_run(daily)
         self.audio.play_music(FUGITIVE_MUSIC)
         self.change_screen("fugitive")
 

@@ -57,7 +57,21 @@ config = {
     quiet: true
 }
 started = false
-const words = { load: "Loading…", start: "CLICK TO START", fail: "Loading failed. Please reload the page." }
+// Used by the COPY RESULT button. The old way comes first: it also works inside the itch.io frame
+function copy_text(text) {
+    const area = document.createElement("textarea")
+    area.value = text
+    area.style.cssText = "position:fixed;opacity:0"
+    document.body.append(area)
+    area.select()
+    let ok = false
+    try { ok = document.execCommand("copy") } catch (e) {}
+    area.remove()
+    document.getElementById("canvas").focus()
+    if (!ok && navigator.clipboard) { navigator.clipboard.writeText(text).catch(() => {}); ok = true }
+    return ok
+}
+const words = { load: "Loading…", start: "RUN!", fail: "Loading failed. Please reload the page." }
 </script>
 <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #111d2e; }
@@ -67,16 +81,26 @@ const words = { load: "Loading…", start: "CLICK TO START", fail: "Loading fail
         align-items: center; justify-content: center; gap: 22px; background: #111d2e;
         color: #f5f1e7; font: 18px "PT Sans", "Segoe UI", Arial, sans-serif; user-select: none;
     }
+    #cover::before {
+        content: ""; position: absolute; inset: 0; z-index: -1; background: url(loading.jpg) center / cover; opacity: .5;
+    }
+    #cover h1, #cover p { text-shadow: 0 2px 14px #000; }
+    #cover p { margin: -12px 0 0; font-size: 21px; }
     #cover h1 { margin: 0; color: #e9c170; font: bold 58px "PT Serif", Georgia, serif; letter-spacing: 1px; }
     #cover progress { width: 300px; height: 8px; accent-color: #e9c170; }
     #cover.ready { cursor: pointer; }
     #cover.ready progress { visibility: hidden; }
-    #cover.ready #status { background: #2b7958; padding: 14px 34px; border-radius: 8px; font-weight: bold; }
+    #cover.ready #status {
+        background: #9c3c3c; padding: 16px 64px; border-radius: 8px; font-weight: bold; font-size: 24px;
+        animation: beat 1.1s infinite;
+    }
+    @keyframes beat { 0%, 40%, 100% { transform: scale(1) } 20% { transform: scale(1.07) } }
 </style>
 </head>
 <body>
 <div id="cover">
     <h1>BORDER LINES</h1>
+    <p>You have a fake passport. She has your photo.</p>
     <progress id="bar"></progress>
     <div id="status"></div>
 </div>

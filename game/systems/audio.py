@@ -64,6 +64,9 @@ class AudioManager:
         self.sounds["success"] = self._synth_arpeggio([(523.25, 0.08), (659.25, 0.08), (783.99, 0.09), (1046.5, 0.18)])
         self.sounds["error"] = self._synth_error()
         self.sounds["page"] = self._synth_page_turn()
+        self.sounds["whoosh"] = self._synth_whoosh()
+        self.sounds["heartbeat"] = self._synth_heartbeat()
+        self.sounds["alarm"] = self._synth_arpeggio([(622.25, 0.13), (440.0, 0.13), (622.25, 0.13), (440.0, 0.24)])
         self.sounds["coin"] = self._synth_arpeggio([(987.77, 0.05), (1318.51, 0.14)])
 
     def _synth_click(self) -> Optional[pygame.mixer.Sound]:
@@ -117,6 +120,33 @@ class AudioManager:
             # Soft square-like wave
             raw = math.sin(2.0 * math.pi * freq * t) + 0.33 * math.sin(2.0 * math.pi * freq * 3.0 * t)
             buf.append(int(max(-1.0, min(1.0, raw * env)) * 14000))
+        return self._make_sound(buf)
+
+    def _synth_whoosh(self) -> Optional[pygame.mixer.Sound]:
+        """A plane passing by: noise that opens up and closes again."""
+        n = int(AUDIO_SAMPLE_RATE * 0.7)
+        buf = array("h")
+        rng = random.Random(5)
+        prev = 0.0
+        for i in range(n):
+            swell = math.sin(math.pi * i / n) ** 2
+            k = 0.04 + 0.22 * swell
+            prev += k * (rng.random() * 2.0 - 1.0 - prev)
+            buf.append(int(max(-1.0, min(1.0, prev * swell * 2.2)) * 11000))
+        return self._make_sound(buf)
+
+    def _synth_heartbeat(self) -> Optional[pygame.mixer.Sound]:
+        """Two low thumps."""
+        n = int(AUDIO_SAMPLE_RATE * 0.42)
+        buf = array("h")
+        for i in range(n):
+            t = i / AUDIO_SAMPLE_RATE
+            val = 0.0
+            for start, power in ((0.0, 1.0), (0.2, 0.7)):
+                u = t - start
+                if u >= 0:
+                    val += power * math.sin(2.0 * math.pi * 62.0 * u) * math.exp(-u * 17.0) * min(1.0, u * 220)
+            buf.append(int(max(-1.0, min(1.0, val)) * 26000))
         return self._make_sound(buf)
 
     def _synth_page_turn(self) -> Optional[pygame.mixer.Sound]:
