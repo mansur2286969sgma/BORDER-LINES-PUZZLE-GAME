@@ -7,7 +7,6 @@ import pygame
 from game.ui import chase, gfx
 from game.constants import (
     COLOR_ACCENT_BLUE,
-    COLOR_ACCENT_GOLD,
     COLOR_ACCENT_PURPLE,
     COLOR_ACCENT_TEAL,
     COLOR_BG_PANEL_ALT,
@@ -15,7 +14,6 @@ from game.constants import (
     COLOR_TEXT_MAIN,
     COLOR_TEXT_MUTED,
     GAME_SUBTITLE,
-    GAME_TITLE,
     GAME_VERSION,
     SCREEN_HEIGHT,
     SCREEN_WIDTH,
@@ -23,7 +21,6 @@ from game.constants import (
 from game.ui.drawing import (
     draw_backdrop,
     draw_boarding_pass,
-    draw_flag,
     draw_land,
 )
 from game.systems.web import IS_WEB
@@ -59,7 +56,8 @@ class MainMenuScreen(BaseScreen):
 
         add(
             pygame.Rect(x, 262, w, 78), "PLAY: ON THE RUN", self._on_fugitive, COLOR_DANGER_DARK,
-            f"Best: {progress.run_best}" if progress.run_best else "Clear your name. Do not get caught.",
+            f"Case {progress.run_level} of 3" if progress.run_level < 3
+            else f"Best: {progress.run_best}" if progress.run_best else "Clear your name. Do not get caught.",
             "A chase around the world. Every run is different.",
         )
         done = progress.daily_scores.get(today())
@@ -138,16 +136,10 @@ class MainMenuScreen(BaseScreen):
         self._draw_artwork(surface)
 
         fonts = self.app.fonts
-        title = fonts.get(58, serif=True).render(GAME_TITLE, True, COLOR_ACCENT_GOLD)
-        surface.blit(title, (88, 56))
-        gfx.line(surface, COLOR_ACCENT_GOLD, (92, 138), (176, 138), 3)
+        chase.draw_logo(surface, fonts, (96, 16), 370)
         draw_text_wrapped(
-            surface, GAME_SUBTITLE, fonts.get(20), COLOR_TEXT_MAIN, pygame.Rect(90, 152, 460, 60)
+            surface, GAME_SUBTITLE, fonts.get(19), COLOR_TEXT_MAIN, pygame.Rect(90, 224, 460, 30)
         )
-
-        # Flags of all countries in the game
-        for idx, cspec in enumerate(self.app.db.countries.values()):
-            draw_flag(surface, pygame.Rect(91 + idx * 35, 212, 27, 18), cspec.flag)
 
         hovered_tip = ""
         for b in self.buttons:

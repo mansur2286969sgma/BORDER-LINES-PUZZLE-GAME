@@ -11,6 +11,7 @@ from game.campaigns.fugitive import (
     BORDER,
     COVER,
     EVENT,
+    FULL_LEVEL,
     HEARING,
     HEARING_DAY,
     LOST_CASE,
@@ -49,7 +50,7 @@ from game.ui import chase, gfx
 from game.ui.drawing import draw_backdrop, draw_flag, draw_plane, draw_world_map, flight_arc, map_pin
 from game.ui.effects import ParticleSystem, ease_out_cubic
 from game.ui.screens import BaseScreen
-from game.ui.screens.chase_scenes import CoverScene, EventScene, QuestionsScene, Scene, ShowdownScene
+from game.ui.screens.chase_scenes import ColdOpenScene, CoverScene, EventScene, QuestionsScene, Scene, ShowdownScene
 from game.ui.theme import draw_text_wrapped, fit_text
 from game.ui.widgets import Button, Panel, Tooltip
 
@@ -108,6 +109,8 @@ class FugitiveScreen(BaseScreen):
         self.target: str = ""
         self.show_intro: bool = True
         self.scene: Optional[Scene] = None
+        self.opened = False  # the opening scene is played once
+        self.advised: Optional[Button] = None
         self.option_buttons: List[Button] = []
         self.dangerous: List[Button] = []
         self.node_rects: Dict[str, pygame.Rect] = {}
@@ -130,7 +133,13 @@ class FugitiveScreen(BaseScreen):
             Button(pygame.Rect(1156, 11, 104, 36), "Menu [Esc]", self._on_menu, COLOR_BG_PANEL_ALT),
         ]
         self.start_button = Button(
-            pygame.Rect(640, 520, 330, 60), "RUN!", self._on_start, COLOR_DANGER_DARK
+            pygame.Rect(640, 500, 330, 70), "RUN!", self._on_start, COLOR_DANGER_DARK
+        )
+        self.skip_button = Button(
+            pygame.Rect(640, 586, 330, 38), "I know how to play: skip", self._on_skip, COLOR_BG_PANEL_ALT
+        )
+        self.language_button = Button(
+            pygame.Rect(SCREEN_WIDTH - 156, 32, 132, 44), "RU / EN  [L]", self._on_language, COLOR_ACCENT_TEAL
         )
         self.end_buttons = [
             Button(pygame.Rect(800, 452, 380, 62), "TRY AGAIN", self._on_new_run, COLOR_SUCCESS_DARK),
@@ -145,8 +154,9 @@ class FugitiveScreen(BaseScreen):
         self.daily = daily
         seed = int(daily.replace("-", "")) if daily else None
         # A daily case has to be equal for everyone, so only normal runs get the easy start
-        easy = not daily and self.app.progress.run_count < 2
-        self.session = FugitiveSession(self.app.engine, self.app.data_dir, seed, easy)
+        level = FULL_LEVEL if daily else self.app.progress.run_level
+        easy = not daily and self.app.progress.run_count < 4
+        self.session = FugitiveSession(self.app.engine, self.app.data_dir, seed, easy, level)
         self.target = min(
             self.session.leads, key=lambda c: (self.session.entry_type(c) != ENTRY_VISA_FREE, c)  # type: ignore[union-attr]
         )
@@ -161,11 +171,21 @@ class FugitiveScreen(BaseScreen):
         self.hero_pos = map_pin(self.session.location, MAP_RECT)
         self.voss_pos = map_pin(self.session.hunter.at, MAP_RECT)
         self._rebuild()
+        if level == 1 and self.app.progress.run_count == 0 and not self.opened:
+            self.scene = ColdOpenScene(self.app, self._opening_done, self.session)
+
+    def _opening_done(self, _choice: str, _success: bool) -> None:
+        self.opened = True
+        self.scene = None
 
     def _coach(self) -> str:
         """Short advice during the first games."""
         s = self.session
-        if s is None or self.app.progress.run_count >= 2:
+        if s is None:
+            return ""
+        if s.level == 1:
+            return s.advice()[0]
+        if self.app.progress.run_count >= 4:
             return ""
         if s.proof >= PROOF_NEEDED:
             return "Enough proof! Fly home to Kazakhstan."
@@ -174,7 +194,7 @@ class FugitiveScreen(BaseScreen):
         if s.eta() <= 3:
             return "Voss is close. Leave the country!"
         if len(s.route) == 1:
-            return "Gold dots are evidence. Green countries need no visa. Pick one and fly."
+            return "Click a country on the map. Green ones need no visa."
         if s.money < 100:
             return "No money? Work quietly, Voss will not notice."
         return "Orange countries need a visa: a real one is slow, a fake one is risky."
@@ -184,12 +204,39 @@ class FugitiveScreen(BaseScreen):
     def _rebuild(self) -> None:
         self.option_buttons = []
         self.dangerous = []
+        self.advised = None
         if self.session is None:
+            return
+        if self.session.level == 1:
+            self._rebuild_first_case(self.session)
             return
         for idx, option in enumerate(self.session.local_options()):
             self._add_button(option, 101 + idx * 45, "")
         for idx, option in enumerate(self.session.travel_options(self.target)):
             self._add_button(option, 314 + idx * 45, self.target)
+
+    def _rebuild_first_case(self, session: FugitiveSession) -> None:
+        """Few big buttons: what to do here, and one flight for every country."""
+        _, advised, goal = session.advice()
+        rows = [(o, "", 104 + i * 66) for i, o in enumerate(session.local_options())]
+        others = [c for c in session.active if c != session.location]
+        for i, cid in enumerate(others):
+            rows += [(o, cid, 292 + i * 66) for o in session.travel_options(cid)]
+        for option, target, y in rows:
+            cost = f"earn ${option.money}" if option.money > 0 else f"pay ${-option.money}"
+            time_text = f"{option.days} days" if option.days > 1 else "1 day"
+            danger = "VOSS IS THERE!" if option.id == "go" else "VOSS ARRIVES FIRST!"
+            text = option.note if not option.enabled else f"{time_text}  •  {danger if option.danger else cost}"
+            button = Button(
+                pygame.Rect(826, y, 420, 58), option.label,
+                on_click=lambda oid=option.id, t=target: self._on_option(oid, t),
+                bg_color=OPTION_COLORS[option.id], subtitle=text, enabled=option.enabled,
+            )
+            self.option_buttons.append(button)
+            if option.danger and option.enabled:
+                self.dangerous.append(button)
+            if (option.id, target) == (advised, goal):
+                self.advised = button
 
     def _add_button(self, option: Option, y: int, target: str) -> None:
         session = self.session
@@ -240,7 +287,7 @@ class FugitiveScreen(BaseScreen):
             self.app.audio.play(sounds.get(option_id, "stamp"))
             if option_id == "evidence" and session.location in session.found:
                 index = list(session.leads).index(session.location)
-                self.particles.spawn_confetti(142 + index * 247, 600, count=26)
+                self.particles.spawn_confetti(self._card_x(session, index), 600, count=26)
                 self.shake = 0.5
             self._continue()
         self._rebuild()
@@ -260,8 +307,8 @@ class FugitiveScreen(BaseScreen):
             goal = session._going_to
             permit = session.permit_for(goal)
             seconds = 8.0 if permit is not None and permit.shady else 9.0
-            if app.progress.run_count < 2:
-                seconds += 4.0
+            if session.level < FULL_LEVEL or app.progress.run_count < 4:
+                seconds += 5.0
             self.scene = QuestionsScene(
                 app, self._border_done, session.questions, session.mistakes_allowed, seconds,
                 f"BORDER CONTROL: {name(goal)}", goal, chase.officer_portrait(goal, session.day),
@@ -277,7 +324,9 @@ class FugitiveScreen(BaseScreen):
         elif session.pending == EVENT:
             app.audio.play("page")
             self.scene = EventScene(app, self._continue_and_rebuild, session)
-        if self.target == session.location and session.status == PLAYING:
+        if session.level == 1:
+            self.target = session.advice()[2] or session.location
+        elif self.target == session.location and session.status == PLAYING:
             open_leads = [c for c in session.leads if c not in session.found | session.burned and c != session.location]
             if session.proof >= PROOF_NEEDED and session.location != session.home:
                 self.target = session.home
@@ -322,7 +371,7 @@ class FugitiveScreen(BaseScreen):
         self.end_time = 0.0
         self.shake = 0.7
         won = session.status == WON
-        self.is_record = self.app.progress.record_run(session.score, won, self.daily)
+        self.is_record = self.app.progress.record_run(session.score, won, self.daily, session.level)
         self.end_buttons[0].text = "NEXT CASE" if won and not self.daily else "TRY AGAIN"
         self.app.audio.play("success" if won else "alarm")
         if won:
@@ -333,10 +382,21 @@ class FugitiveScreen(BaseScreen):
         self.show_intro = False
         self.shake = 0.5
 
+    def _on_skip(self) -> None:
+        self.app.audio.play("click")
+        self.app.progress.skip_lessons()
+        self.new_run()
+
+    def _on_language(self) -> None:
+        self.app.audio.play("click")
+        self.app.toggle_language()
+
     def _on_new_run(self) -> None:
         self.app.audio.play("page")
+        old = self.session.level if self.session else 0
         self.new_run(self.daily)
-        self.show_intro = False
+        # A new case explains what is new in it; a simple restart does not
+        self.show_intro = self.session is not None and self.session.level != old
 
     def _on_menu(self) -> None:
         self.app.audio.play("click")
@@ -361,7 +421,8 @@ class FugitiveScreen(BaseScreen):
 
     def _active_buttons(self) -> List[Button]:
         if self.show_intro:
-            return [self.start_button]
+            lesson = self.session is not None and self.session.level < FULL_LEVEL
+            return [self.start_button, self.language_button] + ([self.skip_button] if lesson else [])
         if self.session is not None and self.session.status != PLAYING:
             return self.end_buttons if self.end_time > 0.6 else []
         if self.flight > 0:
@@ -392,6 +453,9 @@ class FugitiveScreen(BaseScreen):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for cid, rect in self.node_rects.items():
                 if rect.collidepoint(event.pos):
+                    if self.session.level == 1:
+                        self._on_option("go", cid)  # one click is enough in the first case
+                        break
                     self.target = cid
                     self.app.audio.play("click")
                     self._rebuild()
@@ -479,6 +543,11 @@ class FugitiveScreen(BaseScreen):
         gfx.line(surface, COLOR_BORDER, (0, 58), (SCREEN_WIDTH, 58), 2)
         title = "DAILY CASE" if self.daily else "ON THE RUN"
         surface.blit(fonts.get(20, bold=True).render(title, True, COLOR_ACCENT_GOLD), (24, 16))
+        if session.level == 1:  # two numbers are enough for the first case
+            self._stat(surface, 396, 210, f"MONEY: ${session.money}", COLOR_SUCCESS)
+            done, count = len(session.found), len(session.leads)
+            self._stat(surface, 626, 210, f"EVIDENCE {done} / {count}", COLOR_TEXT_MAIN, 100 * done / count, COLOR_ACCENT_GOLD)
+            return
         day = int(self.shown_day + 0.001)
         left = HEARING_DAY - day
         self._stat(
@@ -512,7 +581,8 @@ class FugitiveScreen(BaseScreen):
     def _draw_map(self, surface: gfx.Canvas, session: FugitiveSession) -> None:
         fonts, engine = self.app.fonts, self.app.engine
         labels = {}
-        for cid in self.app.db.countries:
+        countries = {c: spec for c, spec in self.app.db.countries.items() if c in session.active}
+        for cid in countries:
             entry = session.entry_type(cid)
             text = "VISA-FREE" if entry == ENTRY_VISA_FREE else "VISA"
             if entry in ENTRY_TO_DOC and entry != "visa_required":
@@ -523,12 +593,15 @@ class FugitiveScreen(BaseScreen):
                 text, color = "OPEN", COLOR_SUCCESS
             elif waiting:
                 text, color = f"READY D{waiting.ready_day}", COLOR_TEXT_BLUE
+            if session.level == 1:
+                text = "EVIDENCE" if cid in session.leads and cid not in session.found else ""
+                color = COLOR_ACCENT_GOLD if text else COLOR_SUCCESS
             labels[cid] = (text, color)
         flying = self.flight > 0
         self.node_rects = draw_world_map(
             surface=surface,
             rect=MAP_RECT,
-            countries=self.app.db.countries,
+            countries=countries,
             origin_id=session.home,
             destination_id=session.location if flying else self.target,
             transit_ids=[],
@@ -560,9 +633,10 @@ class FugitiveScreen(BaseScreen):
         # One line of news at the bottom of the map
         coach = self._coach()
         text = coach or session.log[-1]
-        font = fonts.get(15, bold=True)
-        img = font.render(fit_text(text, font, 520), True, COLOR_BG_DARK if coach else COLOR_TEXT_MAIN)
-        box = pygame.Rect(MAP_RECT.right - img.get_width() - 34, MAP_RECT.bottom - 38, img.get_width() + 24, 28)
+        font = fonts.get(22 if session.level == 1 else 15, bold=True)
+        img = font.render(fit_text(text, font, 700), True, COLOR_BG_DARK if coach else COLOR_TEXT_MAIN)
+        height = 40 if session.level == 1 else 28
+        box = pygame.Rect(MAP_RECT.right - img.get_width() - 34, MAP_RECT.bottom - height - 10, img.get_width() + 24, height)
         gfx.rect(surface, COLOR_ACCENT_GOLD if coach else COLOR_BG_DARK, box, border_radius=6)
         surface.blit(img, (box.x + 12, box.centery - img.get_height() // 2))
 
@@ -617,6 +691,14 @@ class FugitiveScreen(BaseScreen):
         fonts, name = self.app.fonts, self.app.engine.country_name
         Panel(pygame.Rect(812, 68, 448, 432)).draw(surface, fonts)
         f_head = fonts.get(16, bold=True)
+        if session.level == 1:
+            surface.blit(f_head.render(f"YOU ARE HERE: {name(session.location)}", True, COLOR_ACCENT_GOLD), (828, 76))
+            gfx.line(surface, COLOR_BORDER, (826, 246), (1246, 246))
+            surface.blit(f_head.render("FLY AWAY", True, COLOR_ACCENT_GOLD), (828, 262))
+            for button in self.top_buttons + self.option_buttons:
+                button.draw(surface, fonts)
+            self._draw_marks(surface)
+            return
         surface.blit(f_head.render(f"HERE: {name(session.location)}", True, COLOR_ACCENT_GOLD), (828, 75))
         gfx.line(surface, COLOR_BORDER, (826, 286), (1246, 286))
         if self.target == session.location:
@@ -626,9 +708,25 @@ class FugitiveScreen(BaseScreen):
             surface.blit(f_head.render(f"NEXT: {name(self.target)}", True, COLOR_ACCENT_GOLD), (828, 289))
         for button in self.top_buttons + self.option_buttons:
             button.draw(surface, fonts)
+        self._draw_marks(surface)
+
+    def _draw_marks(self, surface: gfx.Canvas) -> None:
+        """Red frames on dangerous buttons and an arrow at the advised one."""
         if math.sin(self.time * 6) > -0.3:
             for button in self.dangerous:
                 gfx.rect(surface, (255, 96, 84), button.rect.inflate(4, 4), width=2, border_radius=10)
+        if self.advised is not None and self.scene is None and self.flight <= 0:
+            r = self.advised.rect
+            gfx.rect(surface, COLOR_ACCENT_GOLD, r.inflate(6, 6), width=3, border_radius=11)
+            x, y = r.x - 8 + 7 * math.sin(self.time * 6), r.centery
+            arrow = [(x, y), (x - 24, y - 20), (x - 24, y - 8), (x - 52, y - 8), (x - 52, y + 8), (x - 24, y + 8), (x - 24, y + 20)]
+            gfx.polygon(surface, COLOR_BG_DARK, [(px + 2, py + 3) for px, py in arrow])
+            gfx.polygon(surface, COLOR_ACCENT_GOLD, arrow)
+
+    @staticmethod
+    def _card_x(session: FugitiveSession, index: int) -> int:
+        """Cards are centred when there are fewer than five."""
+        return 640 + round((index - (len(session.leads) - 1) / 2) * 247)
 
     def _draw_evidence(self, surface: gfx.Canvas, session: FugitiveSession) -> None:
         fonts = self.app.fonts
@@ -638,7 +736,7 @@ class FugitiveScreen(BaseScreen):
         for idx, lead in enumerate(session.leads.values()):
             cid = lead.country
             state = "found" if cid in session.found else "burned" if cid in session.burned else "open"
-            center = (146 + idx * 247, 612 + (idx % 2) * 5)
+            center = (self._card_x(session, idx), 612 + (idx % 2) * 5)
             angle = (-1.6, 1.1, -0.7, 1.8, -1.2)[idx]
             tag = f"Burns on day {session.burn_day[cid]}" if cid in session.burn_day else ""
             country = self.app.db.countries[cid]
@@ -665,15 +763,34 @@ class FugitiveScreen(BaseScreen):
         if self.daily:
             note = "One case a day, the same for everyone."
             surface.blit(fonts.get(17).render(note, True, COLOR_TEXT_MUTED), (x + 2, 196))
-        texts = (
-            ("Viktor stole the money and signed your name.", COLOR_TEXT_MAIN),
-            ("Collect 100 proof around the world and bring it home before day 60.", COLOR_TEXT_MAIN),
-            ("Inspector Voss is already on the plane.", (255, 142, 128)),
+        red = (255, 142, 128)
+        level = self.session.level if self.session else FULL_LEVEL
+        if level < FULL_LEVEL:
+            note = f"Case {level} of 3"
+            surface.blit(fonts.get(17, bold=True).render(note, True, COLOR_TEXT_MUTED), (x + 2, 196))
+        texts = {
+            1: (
+                ("You are innocent. Find 3 pieces of evidence and fly home.", COLOR_TEXT_MAIN),
+                ("Inspector Voss is flying after you. Do not let her catch you!", red),
+            ),
+            2: (
+                ("New: some countries need a visa.", COLOR_ACCENT_GOLD),
+                ("A real one is slow. A fake one is quick, but you must remember your new name!", COLOR_TEXT_MAIN),
+                ("Collect 100 proof and fly home.", COLOR_TEXT_MAIN),
+            ),
+        }.get(
+            level,
+            (
+                ("Collect 100 proof and bring it home before day 60.", COLOR_TEXT_MAIN),
+                ("Viktor burns evidence: look at the red tags.", COLOR_ACCENT_GOLD),
+                ("Voss is faster now, but you can send her to the wrong country.", red),
+            ),
         )
-        y = 232
+        y = 240
         for text, color in texts:
             y = draw_text_wrapped(surface, text, fonts.get(24, serif=True), color, pygame.Rect(x, y, 500, 110)) + 18
-        self.start_button.draw(surface, fonts)
+        for button in self._active_buttons():
+            button.draw(surface, fonts)
 
     def _draw_ending(self, surface: gfx.Canvas, session: FugitiveSession) -> None:
         fonts, name = self.app.fonts, self.app.engine.country_name
@@ -704,6 +821,11 @@ class FugitiveScreen(BaseScreen):
         best = self.app.progress.daily_scores.get(self.daily, 0) if self.daily else self.app.progress.run_best
         line = "NEW RECORD!" if self.is_record and session.score else f"Best: {best}"
         color = COLOR_SUCCESS if self.is_record else COLOR_TEXT_MUTED
+        if session.level < FULL_LEVEL:
+            line = ""
+            if session.status == WON:
+                line = "UNLOCKED: visas and fake names" if session.level == 1 else "UNLOCKED: the full game"
+                color = COLOR_SUCCESS
         surface.blit(fonts.get(20, bold=True).render(line, True, color), (802, 254))
         left = [x for x in session.leads.values() if x.country not in session.found]
         need = PROOF_NEEDED - session.proof

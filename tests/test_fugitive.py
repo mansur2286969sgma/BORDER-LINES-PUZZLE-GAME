@@ -151,6 +151,39 @@ class TestFugitive(unittest.TestCase):
         self.assertEqual(session.pending, HEARING)
         self.assertEqual(len(session.questions), 3)
 
+    def test_first_case_is_won_by_following_the_advice(self) -> None:
+        steps, meetings = [], 0
+        for seed in range(300):
+            session = FugitiveSession(self.engine, DATA_DIR, seed, level=1)
+            for step in range(60):
+                if session.pending == BORDER:
+                    session.resolve_border(True)
+                elif session.pending == HEARING:
+                    session.resolve_court(1)  # one mistake is forgiven
+                elif session.pending == SHOWDOWN:
+                    meetings += 1
+                    session.resolve_showdown("run", True)
+                else:
+                    text, option, target = session.advice()
+                    self.assert_russian(text)
+                    self.assertTrue(session.act(option, target) or session.pending, (seed, text, option, target))
+                if session.status != PLAYING:
+                    break
+            self.assertEqual(session.status, WON, session.log)
+            steps.append(step)
+        self.assertLess(max(steps), 25)
+        self.assertLess(meetings, 60)
+
+    def test_lessons_hide_what_is_not_explained_yet(self) -> None:
+        first = FugitiveSession(self.engine, DATA_DIR, 1, level=1)
+        self.assertEqual((len(first.active), len(first.leads)), (4, 3))
+        self.assertEqual([o.id for o in first.local_options()], ["quiet"])
+        self.assertEqual([o.id for o in first.travel_options("turkey")], ["go"])
+        self.assertEqual(first.travel_options("usa"), [])
+        second = FugitiveSession(self.engine, DATA_DIR, 1, level=2)
+        self.assertEqual((second.burn_day, second._events), ({}, []))
+        self.assertNotIn("tip", [o.id for o in second.travel_options("usa")])
+
     def test_other_endings(self) -> None:
         caught = self.run_with(heat=99, hunter=self.far_hunter())
         caught.act("work")
@@ -171,7 +204,7 @@ class TestFugitive(unittest.TestCase):
     def test_random_games_always_end_and_are_translated(self) -> None:
         rng = random.Random(5)
         for seed in range(250):
-            session = self.run_with(seed, easy=seed % 2 == 0)
+            session = FugitiveSession(self.engine, DATA_DIR, seed, seed % 2 == 0, 1 + seed % 3)
             for _ in range(400):
                 if session.pending == COVER:
                     self.assert_russian(session.cover.city)
@@ -228,7 +261,7 @@ class TestFugitive(unittest.TestCase):
                 code = re.sub(r'""".*?"""', "", f.read(), flags=re.S)
             for text in re.findall(r'(?<![f\w])"([A-Z][^"\n{}]*[a-zA-Z!?.\]])"', code):
                 if " " in text or text.isupper():
-                    if not text.startswith(("BORDER LINES", "RU /", "GAME_")) and "I" != text:
+                    if not text.startswith(("BORDER LINES", "RU /", "GAME_")) and text not in ("BORDER", "LINES"):
                         self.assert_russian(text)
 
 

@@ -19,7 +19,7 @@ Your partner stole the money and signed your name. The proof is scattered around
 - **Hurry.** Viktor is burning the evidence.
 - **Daily case.** The same case for everyone, every day.
 
-One run takes about 10 minutes. No download.
+The first case is small and shows you everything. No download, no long tutorial.
 
 **What is your score in today's daily case? Press COPY RESULT and paste it in the comments!**
 
@@ -36,4 +36,4 @@ Mouse only. English and Russian (press L).
 
 Title: v.6: now she hunts you
 
-The old version was too calm, so I rebuilt On the Run. Inspector Voss now moves on the map and you see how many days you have left. Border officers ask real questions, and with a fake visa you have to remember your fake name. There is a daily case too: post your score in the comments!
+The old version was too calm, so I rebuilt On the Run. Inspector Voss now moves on the map and you see how many days you have left. Border officers ask real questions, and with a fake visa you have to remember your fake name. New players start with a small first case, so there is nothing to study. There is a daily case too: post your score in the comments!

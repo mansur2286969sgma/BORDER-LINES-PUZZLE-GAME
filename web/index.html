@@ -85,7 +85,7 @@ const words = { load: "Loading…", start: "RUN!", fail: "Loading failed. Please
         content: ""; position: absolute; inset: 0; z-index: -1; background: url(loading.jpg) center / cover; opacity: .5;
     }
     #cover h1, #cover p { text-shadow: 0 2px 14px #000; }
-    #cover p { margin: -12px 0 0; font-size: 21px; }
+    #cover p { margin: 0; max-width: 400px; text-align: center; font-size: 21px; }
     #cover h1 { margin: 0; color: #e9c170; font: bold 58px "PT Serif", Georgia, serif; letter-spacing: 1px; }
     #cover progress { width: 300px; height: 8px; accent-color: #e9c170; }
     #cover.ready { cursor: pointer; }
@@ -99,7 +99,7 @@ const words = { load: "Loading…", start: "RUN!", fail: "Loading failed. Please
 </head>
 <body>
 <div id="cover">
-    <h1>BORDER LINES</h1>
+    <img src="logo.png" alt="BORDER LINES" width="420">
     <p>You have a fake passport. She has your photo.</p>
     <progress id="bar"></progress>
     <div id="status"></div>

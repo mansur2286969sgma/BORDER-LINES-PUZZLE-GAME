@@ -71,7 +71,7 @@ def main() -> None:
     os.makedirs(BUILD, exist_ok=True)
     apk = pack_game()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
-        for name in ("index.html", "favicon.png", "loading.jpg"):
+        for name in ("index.html", "favicon.png", "loading.jpg", "logo.png"):
             z.write(os.path.join(ROOT, "web", name), name)
         z.write(apk, "borderlines.apk")
         for src, dst in RUNTIME.items():

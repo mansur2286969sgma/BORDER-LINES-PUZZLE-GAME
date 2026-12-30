@@ -298,6 +298,7 @@ class QuestionsScene(Scene):
 class ShowdownScene(Scene):
     """Voss is here: run, pay the driver, or show her the proof."""
 
+    TITLE = "VOSS FOUND YOU"
     LINES = ("Going somewhere?", "Nice hat. Mine is better.", "You are hard to find. Not that hard.")
 
     def __init__(self, app: "Game", done: Done, session: FugitiveSession) -> None:
@@ -386,7 +387,7 @@ class ShowdownScene(Scene):
         chase.draw_voss(surface, frame)
         name = fonts.get(22, bold=True).render("INSPECTOR VOSS", True, COLOR_ACCENT_GOLD)
         surface.blit(name, (frame.centerx - name.get_width() // 2, frame.bottom + 14))
-        title = fonts.get(46, serif=True).render("VOSS FOUND YOU", True, (255, 120, 104))
+        title = fonts.get(46, serif=True).render(self.TITLE, True, (255, 120, 104))
         surface.blit(title, (560, 128))
         says = fonts.get(24, serif=True).render(f"«{self._tr(self.line)}»", True, COLOR_TEXT_MAIN)
         surface.blit(says, (562, 200))
@@ -416,6 +417,39 @@ class ShowdownScene(Scene):
         gfx.rect(surface, (150, 70, 70), bar, width=2, border_radius=10)
         x = bar.x + 6 + self.pos * (bar.width - 12)
         gfx.rect(surface, (255, 250, 240), (x - 4, bar.y - 12, 8, bar.height + 24), border_radius=4)
+
+
+class ColdOpenScene(ShowdownScene):
+    """The very first seconds of the game: act first, explanations later. It cannot be lost."""
+
+    TITLE = "SHE IS AT YOUR DOOR"
+    LINES = ("Open up. I know you are there.",)
+
+    def __init__(self, app: "Game", done: Done, session: FugitiveSession) -> None:
+        super().__init__(app, done, session)
+        self.running = True
+        self.speed = 0.75
+        self.zone = (0.52, 0.84)
+        self.missed = False
+        self.buttons = [Button(pygame.Rect(680, 520, 320, 70), "JUMP!  [Space]", self._stop, COLOR_DANGER_DARK)]
+
+    def _stop(self) -> None:
+        if self.result or self.time < 0.3:
+            return
+        if self.zone[0] <= self.pos <= self.zone[1]:
+            self._finish("run", True, "GONE!")
+            return
+        self.missed = True
+        self.shake = 0.8
+        self.app.audio.play("error")
+
+    def draw(self, surface: gfx.Canvas) -> None:
+        super().draw(surface)
+        if self.result:
+            return
+        text = "Not yet! Wait for the green zone." if self.missed else "Click when the marker is in the green zone!"
+        img = self.app.fonts.get(20, bold=True).render(text, True, COLOR_ACCENT_GOLD)
+        surface.blit(img, (840 - img.get_width() // 2, 336))
 
 
 class EventScene(Scene):

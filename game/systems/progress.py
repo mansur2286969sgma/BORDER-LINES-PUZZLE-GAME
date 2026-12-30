@@ -21,6 +21,7 @@ class ProgressManager:
         self.consul_best_scores: Dict[int, int] = {}
         self.run_best: int = 0
         self.run_count: int = 0
+        self.run_level: int = 1  # which case is next: 1 and 2 teach, 3 is the full game
         self.run_wins: int = 0
         self.daily_scores: Dict[str, int] = {}
         self.unlock_all_override: bool = False
@@ -65,6 +66,7 @@ class ProgressManager:
             if isinstance(run, dict):
                 self.run_best = int(run.get("best", 0))
                 self.run_count = int(run.get("count", 0))
+                self.run_level = max(1, min(3, int(run.get("level", 1))))
                 self.run_wins = int(run.get("wins", 0))
                 self.daily_scores = {str(k): int(v) for k, v in run.get("daily", {}).items()}
             self.unlock_all_override = bool(data.get("unlock_all_override", False))
@@ -85,6 +87,7 @@ class ProgressManager:
             "on_the_run": {
                 "best": self.run_best,
                 "count": self.run_count,
+                "level": self.run_level,
                 "wins": self.run_wins,
                 "daily": self.daily_scores,
             },
@@ -112,6 +115,7 @@ class ProgressManager:
         self.consul_stars.clear()
         self.consul_best_scores.clear()
         self.run_best = self.run_count = self.run_wins = 0
+        self.run_level = 1
         self.daily_scores.clear()
         self.unlock_all_override = False
         self.save()
@@ -153,8 +157,19 @@ class ProgressManager:
             self.traveler_stars[level_id] = stars
         self.save()
 
-    def record_run(self, score: int, won: bool, daily: str = "") -> bool:
+    def skip_lessons(self) -> None:
+        """Go straight to the full game."""
+        self.run_level = 3
+        self.save()
+
+    def record_run(self, score: int, won: bool, daily: str = "", level: int = 3) -> bool:
         """Record a finished On the Run game. Returns True if it is a new best score."""
+        if level < 3:  # a lesson: no records, but the next case opens
+            self.run_count += 1
+            if won:
+                self.run_level = max(self.run_level, level + 1)
+            self.save()
+            return False
         best = self.daily_scores.get(daily, 0) if daily else self.run_best
         self.run_count += 1
         self.run_wins += int(won)

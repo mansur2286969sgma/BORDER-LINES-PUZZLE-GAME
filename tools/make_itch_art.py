@@ -1,6 +1,6 @@
 """Cover, banner and loading picture for itch.io, drawn with the art of the game itself.
 
-python tools/make_itch_art.py  ->  docs/itch/cover.gif, cover.png, banner.png, web/loading.jpg
+python tools/make_itch_art.py  ->  docs/itch/cover.gif, cover.png, banner.png, logo.png, web/
 The animated cover needs ffmpeg.
 """
 
@@ -17,7 +17,6 @@ sys.path.insert(0, ROOT)
 
 import pygame  # noqa: E402
 
-from game.constants import COLOR_ACCENT_GOLD  # noqa: E402
 from game.ui import chase, gfx  # noqa: E402
 from game.ui.drawing import draw_land  # noqa: E402
 from game.ui.theme import FontBank  # noqa: E402
@@ -47,19 +46,16 @@ def cover(cv: gfx.Canvas, fonts: FontBank, t: float) -> None:
     beat = max(0.0, math.sin(t * math.tau * 2)) ** 3
     gfx.gradient(cv, pygame.Rect(0, 0, 630, 500), (60, 26, 38), (18, 20, 36))
     draw_land(cv, pygame.Rect(-60, 90, 760, 400), (74, 44, 58))
-    chase.draw_wanted_poster(cv, fonts, (172, 298), 5.0, size=(272, 402))
-    a, b = (156, 110), (468, 150)
-    chase.draw_photo_of_voss(cv, fonts, (460, 284), -5.0, size=(236, 290))
-    chase.draw_string(cv, a, b)
-    chase.draw_pin(cv, a)
-    chase.draw_pin(cv, b)
-    text(cv, fonts, "BORDER LINES", 60, COLOR_ACCENT_GOLD, 315, 8)
+    # Two faces and the logo: this has to be readable at the size of a stamp
+    chase.draw_wanted_poster(cv, fonts, (150, 398), 4.0, size=(252, 400))
+    chase.draw_photo_of_voss(cv, fonts, (474, 236), -5.0, size=(290, 380))
+    chase.draw_logo(cv, fonts, (24, 8), 292)
     days = 3 - min(2, int(t * 3))
-    box = pygame.Rect(300, 424, 316, 62)
+    box = pygame.Rect(240, 418, 376, 68)
     grow = round(4 * beat)
     gfx.rect(cv, (176, 36, 36), box.inflate(grow, grow), border_radius=9)
     label = f"SHE IS HERE IN {days} DAY{'S' if days > 1 else ''}"
-    img = fonts.get(24, bold=True).render(label, True, (255, 246, 236))
+    img = fonts.get(28, bold=True).render(label, True, (255, 246, 236))
     cv.blit(img, (box.centerx - img.get_width() / 2, box.centery - img.get_height() / 2))
     chase.danger_edges(cv, 0.35 + 0.65 * beat)
 
@@ -94,8 +90,8 @@ def main() -> None:
     gfx.gradient(cv, pygame.Rect(0, 0, 960, 260), (60, 26, 38), (18, 20, 36))
     draw_land(cv, pygame.Rect(200, -60, 800, 420), (74, 44, 58))
     chase.draw_photo_of_voss(cv, fonts, (820, 136), -6.0, size=(176, 218))
-    text(cv, fonts, "BORDER LINES", 70, COLOR_ACCENT_GOLD, 40, 62, center=False)
-    text(cv, fonts, "You have a fake passport. She has your photo.", 25, (245, 241, 231), 44, 158, center=False)
+    chase.draw_logo(cv, fonts, (60, 6), 350)
+    text(cv, fonts, "You have a fake passport. She has your photo.", 25, (245, 241, 231), 60, 208, center=False)
     pygame.image.save(cv.img, os.path.join(OUT, "banner.png"))
 
     fonts.set_render_scale(1)
@@ -105,6 +101,19 @@ def main() -> None:
     chase.draw_wanted_poster(cv, fonts, (220, 390), 6.0, size=(330, 455))
     chase.draw_photo_of_voss(cv, fonts, (1070, 380), -6.0, size=(310, 390))
     pygame.image.save(cv.img, os.path.join(ROOT, "web", "loading.jpg"))
+
+    fonts.set_render_scale(2)
+    cv = canvas(440, 232, 2)
+    cv.img = pygame.Surface(cv.img.get_size(), pygame.SRCALPHA)
+    chase.draw_logo(cv, fonts, (14, 8), 400)
+    pygame.image.save(cv.img, os.path.join(ROOT, "web", "logo.png"))
+    pygame.image.save(cv.img, os.path.join(OUT, "logo.png"))
+
+    cv = canvas(64, 64, 1)
+    cv.img = pygame.Surface((64, 64), pygame.SRCALPHA)
+    gfx.circle(cv, (240, 190, 92), (32, 32), 31)
+    chase.draw_hat(cv, (32, 34), 58)
+    pygame.image.save(cv.img, os.path.join(ROOT, "web", "favicon.png"))
 
 
 if __name__ == "__main__":

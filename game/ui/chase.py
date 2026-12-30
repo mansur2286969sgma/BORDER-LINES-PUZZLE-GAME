@@ -9,7 +9,7 @@ from game.constants import COLOR_BG_DARK
 from game.core.models import PortraitSpec
 from game.i18n import get_language, tr
 from game.ui import gfx, wear
-from game.ui.drawing import draw_portrait
+from game.ui.drawing import draw_plane, draw_portrait
 from game.ui.theme import FontBank, draw_text_wrapped, fit_text, wrap_text
 
 Color = Tuple[int, int, int]
@@ -65,6 +65,57 @@ def draw_voss(surface: gfx.Canvas, rect: pygame.Rect) -> None:
     gfx.polygon(surface, hat, [at(-36, 31), at(-22, 26), at(22, 26), at(36, 31), at(20, 33.5), at(-20, 33.5)])
     surface.set_clip(None)
     gfx.rect(surface, (120, 60, 62), rect, width=1, border_radius=5)
+
+
+def draw_hat(surface: gfx.Canvas, center: Point, size: float, angle: float = 0.0) -> None:
+    """The hat of Inspector Voss; size is its width."""
+    k, ca, sa = size / 72.0, math.cos(angle), math.sin(angle)
+
+    def at(x: float, y: float) -> Point:
+        return center[0] + (x * ca - y * sa) * k, center[1] + (x * sa + y * ca) * k
+
+    hat, light = (66, 48, 46), (92, 68, 62)
+    gfx.polygon(surface, hat, [at(-20, 4), at(-17, -15), at(-8, -18), at(0, -15), at(8, -18), at(17, -15), at(20, 4)])
+    gfx.polygon(surface, light, [at(-17, -15), at(-8, -18), at(0, -15), at(-9, -13)])
+    gfx.polygon(surface, RED, [at(-20.4, 5), at(-19.2, -3), at(19.2, -3), at(20.4, 5)])
+    gfx.polygon(surface, hat, [at(-36, 8), at(-22, 3), at(22, 3), at(36, 8), at(20, 11), at(-20, 11)])
+
+
+def draw_logo(surface: gfx.Canvas, fonts: FontBank, topleft: Point, width: float) -> float:
+    """BORDER over a striped barrier, LINES under it, Voss's hat on top. Returns the height."""
+    k = width / 420.0
+    x0, y0 = topleft
+    cream, gold, shade = (252, 244, 226), (240, 190, 92), (10, 12, 22)
+
+    def word(text: str, height: int, x: float, y: float, color: Color, right: bool = False) -> gfx.Text:
+        font = fonts.get(round(height * k / fonts.ui_scale), serif=True)
+        for d, col in ((3 * k, shade), (0, color)):
+            img = font.render(text, True, col)
+            surface.blit(img, (x0 + x * k - (img.get_width() if right else 0) + d, y0 + y * k + d))
+        return img
+
+    word("BORDER", 95, 2, 0, cream)
+    # The barrier of a border crossing
+    top, h = y0 + 116 * k, 15 * k
+    gfx.rect(surface, shade, (x0 + 3 * k, top + 3 * k, width, h), border_radius=round(4 * k))
+    gfx.rect(surface, (250, 246, 238), (x0, top, width, h), border_radius=round(4 * k))
+    step = 38 * k
+    for i in range(int(width / step) + 1):
+        a = x0 + i * step + 5 * k
+        b = min(a + step / 2, x0 + width - 2 * k)
+        lean = 9 * k
+        if b - lean > a:
+            gfx.polygon(surface, RED, [(a + lean, top), (b, top), (b - lean, top + h), (a, top + h)])
+    gfx.circle(surface, shade, (x0 + 4 * k, top + h / 2), 14 * k)
+    gfx.circle(surface, gold, (x0 + 4 * k, top + h / 2), 10 * k)
+    word("LINES", 85, 420, 116, gold, right=True)
+    # Somebody has just slipped through
+    path = [(x0 + (18 + 13 * i) * k, y0 + (192 - 26 * math.sin(i / 7 * 1.5)) * k) for i in range(8)]
+    for a, b in list(zip(path, path[1:]))[::2]:
+        gfx.line(surface, cream, a, b, 3.2 * k)
+    draw_plane(surface, (path[-1][0] + 13 * k, path[-1][1] - 1 * k), -0.12, 21 * k, cream)
+    draw_hat(surface, (x0 + 388 * k, y0 + 25 * k), 92 * k, 0.16)
+    return 222 * k
 
 
 def paper(

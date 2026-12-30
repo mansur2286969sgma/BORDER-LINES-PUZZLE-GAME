@@ -450,7 +450,7 @@ def draw_world_map(
     """
     shapes: Dict[str, Dict[str, list]] = _world()["countries"]  # type: ignore[assignment]
     b = surface.box(rect)
-    key = ("map", b.size, origin_id, tr("SCHENGEN AREA"))
+    key = ("map", b.size, origin_id, tr("SCHENGEN AREA"), len(countries))
     layer = surface.sprites.get(key)
     if layer is None:
         gfx.gradient(surface, rect, (30, 62, 92), (20, 42, 66), radius=8)
@@ -470,9 +470,10 @@ def draw_world_map(
                 gfx.polygon(surface, fill, pts)
                 if spec.zone == "schengen":
                     gfx.polygon(surface, (150, 190, 245), pts, width=1)
-        gfx.rect(surface, (110, 150, 205), (rect.x + 12, rect.bottom - 20, 12, 10), width=1, border_radius=2)
-        lbl = font_small.render("SCHENGEN AREA", True, (170, 200, 240))
-        surface.blit(lbl, (rect.x + 30, rect.bottom - 15 - lbl.get_height() // 2))
+        if any(spec.zone == "schengen" for spec in countries.values()):
+            gfx.rect(surface, (110, 150, 205), (rect.x + 12, rect.bottom - 20, 12, 10), width=1, border_radius=2)
+            lbl = font_small.render("SCHENGEN AREA", True, (170, 200, 240))
+            surface.blit(lbl, (rect.x + 30, rect.bottom - 15 - lbl.get_height() // 2))
         surface.set_clip(None)
         surface.sprites[key] = surface.img.subsurface(b.clip(surface.img.get_rect())).copy()
     else:

@@ -12,7 +12,7 @@ import json
 import math
 import os
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from game.core.generator import NAMES_BY_COUNTRY, match_surname
@@ -46,6 +46,13 @@ MAX_FAILS = 2
 
 JUDGE_PENALTY = 10  # proof lost with every wrong answer in court
 EVENT_CHANCE, EVENT_GAP = 0.45, 5
+
+# The first two cases are smaller, so that a new player learns one thing at a time:
+# 1 = four countries, no visas; 2 = the whole map and visas; 3 = everything
+FULL_LEVEL = 3
+FIRST_CASE = ("turkey", "uae", "china")
+FIRST_CASE_PROOF, FIRST_CASE_COST, FIRST_CASE_MONEY = 35, 30, 320
+EASY_JUDGE_PENALTY = 5
 
 PLAYING, WON, ARRESTED, TOO_LATE, LOST_CASE = "playing", "won", "arrested", "too_late", "lost_case"
 COVER, BORDER, SHOWDOWN, EVENT, HEARING = "cover", "border", "showdown", "event", "hearing"
@@ -135,6 +142,7 @@ class FugitiveSession:
     data_dir: str
     seed: Optional[int] = None
     easy: bool = False
+    level: int = FULL_LEVEL
     day: int = 1
     money: int = START_MONEY
     heat: float = START_HEAT
@@ -155,7 +163,19 @@ class FugitiveSession:
         pool = [Lead(c, **v["evidence"]) for c, v in raw["countries"].items() if "evidence" in v]
         self.leads: Dict[str, Lead] = {}
         self.burn_day: Dict[str, int] = {}
-        self._choose_leads(pool)
+        self.active: List[str] = list(self.engine.countries)
+        if self.level == 1:
+            self.active = [c for c in self.active if c == self.home or c in FIRST_CASE]
+            self.leads = {
+                lead.country: replace(lead, proof=FIRST_CASE_PROOF, cost=FIRST_CASE_COST)
+                for lead in pool if lead.country in FIRST_CASE
+            }
+            self.money = FIRST_CASE_MONEY
+        else:
+            self._choose_leads(pool)
+        if self.level < FULL_LEVEL:
+            self.easy = True
+            self.burn_day = {}
 
         self.hunter = Hunter(HUNTER_START, self.home, HUNTER_START_DAYS, HUNTER_START_DAYS)
         self.route: List[str] = [self.home]
@@ -164,7 +184,7 @@ class FugitiveSession:
         self.questions: List[Question] = []
         self.mistakes_allowed = 1
         self.event: Dict[str, Any] = {}
-        self._events: List[Dict[str, Any]] = list(raw["events"])
+        self._events: List[Dict[str, Any]] = list(raw["events"]) if self.level == FULL_LEVEL else []
         self.rng.shuffle(self._events)
         self._last_event_day = 1
         self._going_to = ""
@@ -199,7 +219,12 @@ class FugitiveSession:
     @property
     def proof(self) -> int:
         """Collected proof, 100 is enough for the court."""
-        return sum(self.leads[c].proof for c in self.found) - JUDGE_PENALTY * self.court_mistakes
+        return sum(self.leads[c].proof for c in self.found) - self.judge_penalty * self.court_mistakes
+
+    @property
+    def judge_penalty(self) -> int:
+        """Proof lost with every wrong answer in court."""
+        return JUDGE_PENALTY if self.level == FULL_LEVEL else EASY_JUDGE_PENALTY
 
     @property
     def score(self) -> int:
@@ -356,11 +381,13 @@ class FugitiveSession:
         lead = self.leads.get(self.location)
         if lead is not None and self.location not in self.found | self.burned:
             options.insert(0, self._option("evidence", f"Get: {lead.name}", lead.days, -lead.cost, EVIDENCE_HEAT))
+        if self.level == 1:
+            return [o for o in options if o.id in ("evidence", "quiet")]
         return options
 
     def travel_options(self, target: str) -> List[Option]:
         """What can be done to reach target, or to send Voss there."""
-        if target == self.location:
+        if target == self.location or target not in self.active:
             return []
         options: List[Option] = []
         entry = self.entry_type(target)
@@ -397,6 +424,8 @@ class FugitiveSession:
                         "You already have one." if permit else "", blocks=bool(permit),
                     )
                 )
+        if self.level < FULL_LEVEL:
+            return options
         there = target == (self.hunter.dest or self.hunter.at)
         note = "She is already on it." if there else "She will not believe it again." if not self.tips_left else ""
         options.append(self._option("tip", "Send Voss there", 1, -TIP_COST, 0, note))
@@ -412,6 +441,32 @@ class FugitiveSession:
         if danger is None:
             danger = days >= self.eta()
         return Option(oid, label, days, money, heat, enabled, note, danger, trace)
+
+    def advice(self) -> Tuple[str, str, str]:
+        """(text, option id, target) of a good next step in the first case."""
+        def flight(goals: List[str]) -> str:
+            usable = [
+                (self.ticket_price(c), c) for c in goals
+                if c != self.location and self.ticket_price(c) <= self.money and not self.hunter_waits_at(c)
+            ]
+            return min(usable)[1] if usable else ""
+
+        local = {o.id: o for o in self.local_options()}
+        evidence, work = local.get("evidence"), local["quiet"]
+        if self.proof >= PROOF_NEEDED:
+            if flight([self.home]):
+                return "You have all the proof. Fly home!", "go", self.home
+        elif evidence is not None and evidence.enabled and not evidence.danger:
+            return "Take the evidence!", "evidence", ""
+        else:
+            waiting = [c for c in self.leads if c not in self.found]
+            goal = flight(waiting)
+            if goal and self.money >= self.ticket_price(goal) + self.leads[goal].cost:
+                first = len(self.route) == 1
+                return "Gold dot = evidence. Fly there!" if first else "Now fly to the next gold dot.", "go", goal
+        if not work.danger:
+            return "You need money. Work a little.", "quiet", ""
+        return "Voss is close. Fly away!", "go", flight([c for c in self.active if c != self.home]) or flight(self.active)
 
     # --------------------------------------------------------------- actions
 

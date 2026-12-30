@@ -111,6 +111,8 @@ class Game:
         self.current_screen: BaseScreen = self.screens["menu"]
         self.current_screen.on_enter()
         self.running: bool = True
+        if self.progress.run_count == 0 and self.progress.run_level == 1:
+            self.start_fugitive_run()  # a new player starts with the game, not with a menu
 
     def _create_window(self) -> None:
         """Open the window at the chosen resolution (or the desktop size in fullscreen)."""
